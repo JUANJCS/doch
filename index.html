@@ -28,6 +28,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </head>
 <body>
 <canvas id="c3" aria-hidden="true"></canvas>
+<canvas id="veil" aria-hidden="true" hidden></canvas>
 <canvas id="c" aria-label="A street seen from above: your friends walk towards three gates"></canvas>
 
 <style>
@@ -124,9 +125,12 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 @font-face{font-family:"Fredoka";font-weight:500;font-display:swap;src:url(fonts/fredoka-500.woff2) format("woff2")}
 @font-face{font-family:"Fredoka";font-weight:600;font-display:swap;src:url(fonts/fredoka-600.woff2) format("woff2")}
 @font-face{font-family:"Fredoka";font-weight:700;font-display:swap;src:url(fonts/fredoka-700.woff2) format("woff2")}
+#veil{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;transform-origin:50% 46%}#veil[hidden]{display:none}
+#start.bye{pointer-events:none;transform-origin:50% 40%;animation:bye .48s ease-in both}.wood #start.bye{animation:fad .22s ease-out both}#veil.go{animation:bye .6s cubic-bezier(.45,0,.75,.6) both}#veil.out{animation:fad .4s ease-out both}#start.hi{animation:hi .35s ease-out both}
+@keyframes bye{to{opacity:0;transform:scale(1.22)}}@keyframes fad{to{opacity:0}}@keyframes hi{from{opacity:0}}
 #c3{position:fixed;left:0;top:0;display:none;pointer-events:none}#hjar,#hred,#pw{display:none}
 #looks{grid-column:1/-1;justify-self:center;display:grid;grid-template-columns:1fr 1fr;width:min(100%,270px);margin-top:4px;padding:4px;background:#0b0a12;box-shadow:0 0 0 3px #ffffff}
-#cgo #looks button{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;height:42px;min-height:0;margin:0;padding:0 8px 2px;border:0;box-shadow:none;transform:none;background:transparent;color:#d8d6e8;font-size:27px;line-height:1}#cgo #looks button[aria-pressed=true]{background:#ffffff;color:#17131f}#cgo #looks svg{flex:none}
+#cgo #looks button{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;height:42px;min-height:0;margin:0;padding:0 8px 2px;border:0;box-shadow:none;transform:none;background:transparent;color:#d8d6e8;font-size:27px;line-height:1}#cgo #looks button[aria-pressed=true]{background:#ffffff;color:#17131f}#lk1.load{animation:lk .9s ease-in-out infinite alternate}@keyframes lk{to{opacity:.45}}
 #lookmsg{grid-column:1/-1;margin:0;text-align:center;font-size:15px;font-weight:700;line-height:1.2;color:#fff;text-shadow:2px 0 var(--ps),-2px 0 var(--ps),0 2px var(--ps),0 -2px var(--ps)}#lookmsg:empty{display:none}
 @media(max-height:680px){#cgo{gap:9px}#cgo #looks button{height:36px}#looks{margin-top:2px}}
 .wood #c3{display:block}.wood #c{opacity:0}.wood #cover canvas,.wood #qo span,.wood #pc{visibility:hidden}
@@ -172,7 +176,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 @media(orientation:landscape) and (max-height:560px){.wood #qo{height:0}}
 </style>
 <div id="hred" aria-hidden="true"></div><div id="hjar" aria-hidden="true"><b><i></i></b><u></u></div>
-<section id="start"><div id="cover">
+<section id="start" data-new="1"><div id="cover">
   <div id="cview">
     <canvas id="cv1" aria-hidden="true"></canvas>
     <h1 aria-label="Doch!"><canvas id="cv2" aria-hidden="true"></canvas></h1>
@@ -184,7 +188,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
   <canvas id="cv6" aria-hidden="true"></canvas>
   <div id="cpan"><canvas id="cv3" aria-hidden="true"></canvas>
   <div id="cq" aria-hidden="true"><div id="qs"><span id="q1"></span><span id="q2"></span><span id="q3"></span></div><div id="qen"></div><div id="qo"><canvas id="cv4"></canvas><span></span><span></span><span></span><canvas id="cv5"></canvas></div></div>
-  <div id="cgo"><button id="g0">Normal<i></i></button><button id="g1">Expert<i></i></button><div id="looks" role="group" aria-label="Look"><button id="lk0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="#17131f" d="M2 0h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z"/><path fill="#ffd21f" d="M2 1h4v1h1v4h-1v1h-4v-1h-1v-4h1z"/><path fill="#17131f" d="M2 3h1v1h-1zM5 3h1v1h-1zM2 5h4v1h-4z"/></svg>Pixel</button><button id="lk1"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><defs><radialGradient id="lkg" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff2b0"/><stop offset=".45" stop-color="#ffd21f"/><stop offset="1" stop-color="#d08a10"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#lkg)"/><ellipse cx="8.4" cy="10.4" rx="1.5" ry="2" fill="#2a1c1c"/><ellipse cx="15.6" cy="10.4" rx="1.5" ry="2" fill="#2a1c1c"/><path d="M7.6 14.6q4.4 4.4 8.8 0" fill="none" stroke="#2a1c1c" stroke-width="1.7" stroke-linecap="round"/></svg>3D</button></div><p id="lookmsg" role="status"></p><div id="cfoot"><span id="cdays" hidden></span><a href="credits.html">Credits</a></div></div></div>
+  <div id="cgo"><button id="g0">Normal<i></i></button><button id="g1">Expert<i></i></button><div id="looks" role="group" aria-label="Look"><button id="lk0">Pixel</button><button id="lk1">3D</button></div><p id="lookmsg" role="status"></p><div id="cfoot"><span id="cdays" hidden></span><a href="credits.html">Credits</a></div></div></div>
 </div></section>
 <section id="prosit" class="intro" hidden>
   <canvas id="pc" aria-hidden="true"></canvas>
@@ -210,13 +214,13 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 /* Dos aspectos, un solo juego: 'pixel' (el de siempre) y '3d' (volumen). Las reglas, las palabras y los récords son los mismos.
    DEFAULT es el que ve quien entra por primera vez; ?look=3d o ?look=pixel en el enlace lo fija. */
 window.DochLook = (() => {
-  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '5', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'];
+  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '6', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'];
   const L = { on: false, busy: false }; let want = DEFAULT, loaded = false;
   try { want = localStorage.getItem('ddd-look') || DEFAULT; } catch (e) {}
   const url = new URLSearchParams(location.search).get('look'); if (url === '3d' || url === 'pixel') want = url;
   const keep = v => { try { localStorage.setItem('ddd-look', v); } catch (e) {} };
   const load = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + V; s.onload = ok; s.onerror = no; document.head.append(s); });
-  const face = () => { for (const [i, on] of [['lk0', !L.on], ['lk1', L.on]]) $(i).setAttribute('aria-pressed', on); $('lk1').lastChild.data = L.busy ? '...' : '3D'; };
+  const face = () => { for (const [i, on] of [['lk0', !L.on], ['lk1', L.on]]) $(i).setAttribute('aria-pressed', on); $('lk1').classList.toggle('load', L.busy); };
   function show(on) { L.on = on; document.documentElement.classList.toggle('wood', on); face(); if (window.DochCover) DochCover.still(); }
   L.set = async (v, save) => {
     if (L.busy) return; $('lookmsg').textContent = ''; if (v === 'pixel') { if (save) keep(v); return show(false); }
@@ -4581,7 +4585,7 @@ Object.assign(SKIN_HAMBURG.street,{side:'#3a4a7a',road:'#46568a',stone:['#8a9ac8
 Object.assign(SKIN_WIESN.ui,{d:'#234a25'});Object.assign(SKIN_KOELN.ui,{d:'#4a2f6a'});Object.assign(SKIN_BERLIN.ui,{d:'#1f1a40'});Object.assign(SKIN_HAMBURG.ui,{d:'#163458'});
 let last=performance.now(),paused=false,ended=false,wait3=0;
 function loop(now){if(paused){last=now;requestAnimationFrame(loop);return}if(wait3>0){wait3-=Math.min(.1,(now-last)/1000);last=now;const n=Math.ceil(wait3);$('cd').textContent=n>0?n:'';$('cd').hidden=!(n>0);draw();requestAnimationFrame(loop);return}
-  if($('start').hidden===false){if(DochLook.on&&!document.hidden){if(!REP.matches||now-mlast>200){mlast=now;DochCover.tick();DochWood.cover(DochCover.state());DochWood.pace((now-last)/1000)}last=now;requestAnimationFrame(loop);return}if(!REP.matches&&now-mlast>42&&!document.hidden){mlast=now;DochCover.tick()}last=now;requestAnimationFrame(loop);return}const d=Math.min(.04,(now-last)/1000);if(DochLook.on)DochWood.pace((now-last)/1000);last=now;step(d);draw(d);requestAnimationFrame(loop)}
+  if(S==='menu'){if(DochLook.on&&!document.hidden){if(!REP.matches||now-mlast>200){mlast=now;DochCover.tick();DochWood.cover(DochCover.state());DochWood.pace((now-last)/1000)}last=now;requestAnimationFrame(loop);return}if(!REP.matches&&now-mlast>42&&!document.hidden){mlast=now;DochCover.tick()}last=now;requestAnimationFrame(loop);return}const d=Math.min(.04,(now-last)/1000);if(DochLook.on)DochWood.pace((now-last)/1000);last=now;step(d);draw(d);requestAnimationFrame(loop)}
 
 addEventListener('resize',()=>{const r=(tx-L)/BW;size();if(S==='prosit')stage();if(S!=='menu')rows();tx=ax=L+r*BW;if(DochLook.on&&S!=='menu')draw()});
 
@@ -4664,9 +4668,12 @@ const CITY={W:{skin:()=>SKIN_WIESN,key:'ddd',one:'tent',many:'tents',name:'Münc
  H:{skin:()=>SKIN_HAMBURG,key:'ddh',one:'place',many:'places',name:'Hamburg',topic:'Verb prefixes'}};
 const best=(c,e)=>{const n=+stored(c.key+'-rec2'+(e?'-x':''),0)||0;return n?`Best: level ${n+1}`:''};
 let chosen='W';
-function menu(){S='menu';$('hjar').className=$('hred').className='';$('pb').hidden=$('pause').hidden=$('cd').hidden=true;$('end').hidden=$('prosit').hidden=true;$('word').hidden=true;$('start').hidden=false;$('say').textContent='';document.body.className='';
+/* Paso suave entre portada y juego: lo que se veía se queda encima, se acerca y se funde */
+let leaving=0;
+function veil(k){const v=$('veil'),a=$('c3');v.width=a.width;v.height=a.height;v.getContext('2d').drawImage(a,0,0);v.className=k;v.hidden=false;clearTimeout(v.t);v.t=setTimeout(()=>{v.hidden=true;v.width=v.height=1},k==='go'?620:420)}
+function menu(){const e=$('start');clearTimeout(leaving);e.classList.remove('bye');if(S!=='menu'&&!REP.matches&&!e.dataset.new){e.classList.add('hi');setTimeout(()=>e.classList.remove('hi'),380);if(DochLook.on){draw();veil('out')}}delete e.dataset.new;S='menu';$('hjar').className=$('hred').className='';$('pb').hidden=$('pause').hidden=$('cd').hidden=true;$('end').hidden=$('prosit').hidden=true;$('word').hidden=true;$('start').hidden=false;$('say').textContent='';document.body.className='';
   pick(chosen,1)}
-const play=(skin,e)=>{if(performance.now()-swiped<120)return;document.body.style.background='';expert=e;city(skin);size();begin()};
+const play=(skin,e)=>{if(performance.now()-swiped<120)return;const soft=!REP.matches&&S==='menu',st=$('start');if(soft&&DochLook.on){DochWood.cover(DochCover.state());veil('go')}document.body.style.background='';expert=e;city(skin);size();begin();if(DochLook.on)DochWood.enter(T.id);if(soft){st.hidden=false;st.classList.add('bye');clearTimeout(leaving);leaving=setTimeout(()=>{st.classList.remove('bye');st.hidden=true},DochLook.on?230:490)}};
 let swiped=-1e3;const ORDER='WKBH',SKY={W:'#7db9e2',K:'#8d7cc4',B:'#17153a',H:'#22306a'};
 function pick(k,first){const c=CITY[chosen=k];document.body.style.background=SKY[k];$('cover').style.setProperty('--ps',{W:'#234a25',K:'#1b3c62',B:'#1b1730',H:'#122c4c'}[k]);$('cname').textContent=c.name;{const n=learned(stored(c.key+'-known',{}));$('ctopic').textContent=c.topic+(n?`, ${n} learned`:'')}[...$('cdots').children].forEach((e,i)=>e.className=i===ORDER.indexOf(k)?'on':'');$('g0').lastElementChild.textContent=best(c,0);$('g1').lastElementChild.textContent=best(c,1);{const d=dayText();$('cdays').textContent=d;$('cdays').hidden=!d}DochCover.show(k,first)}
 const turn=d=>pick(ORDER[(ORDER.indexOf(chosen)+d+4)%4]);

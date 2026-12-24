@@ -37,7 +37,7 @@
     put(k, x, z, ry = 0, s = 1, y = 0) { this.k.put(k, x, z, ry, s, y); return this; }
     line(list, side, x, off = 0) { list.forEach((q, i) => { if (!q) return; const [k, dx = 0, s = 1, ry = -side * (PI / 2 - .4)] = q; this.put(k, side * (x + dx), -(i + .5 + off) * PER / list.length, ry, s); }); return this; }
   }
-  const man = (k, set, i, x, z, ry = 0, s = .92, y = 0) => k.doll(doll(set, i, false, 0, 1), x, z, ry, s, y);
+  const man = (k, set, i, x, z, ry = 0, s = .92, y = 0, lo = 1) => k.doll(doll(set, i, false, 0, lo), x, z, ry, s, y);
   const crowd = K1((k, set, i, n = 5) => { for (let q = 0; q < n; q++) man(k, set, i + q * 3 + (q > 2 ? 1 : 0), (q % 3 - 1) * .9 + (q > 2 ? .45 : 0), -(q / 3 | 0) * .9, (hash(q, i) - .5) * .9); });
 
   const lantern = K1((k, c) => { k.add(cyl(.16, .22, .3, 8), '#2f2a3c', 0, .15, 0); k.add(cyl(.05, .07, 2.7, 7), '#2f2a3c', 0, 1.5, 0); k.add(cyl(.2, .13, .08, 6), '#2f2a3c', 0, 2.86, 0); k.lit(cyl(.19, .13, .4, 6), c, 0, 3.1, 0); k.add(cyl(.02, .27, .24, 6), '#2f2a3c', 0, 3.42, 0); });
@@ -50,7 +50,8 @@
   const beams = cs => (S, z, t, inside) => { for (let i = 0; i < 6; i++) { const Z = z - (i + .5) * PER / 6; if (inside(Z) && Z < -9) S.beam(beamK(), (i % 2 ? 1 : -1) * 4.2, 8, Z, Math.sin(t * 1.3 + i * 2) * .5 + (i % 2 ? -.35 : .35), Math.sin(t * .9 + i) * .3, cs[i % cs.length]); } };
   const DOOR = 3.5, wings = (b, c, h, t, d = 1.2) => { for (const s of [-1, 1]) b.add(box(10, h, d), c, s * (HALF + 5.35), h / 2, 0); b.add(box(RW + .8, h - DOOR, d), c, 0, DOOR + (h - DOOR) / 2, 0); if (t) { b.add(box(RW + 1, .26, .36), t, 0, DOOR, .62); for (const s of [-1, 1]) b.add(box(.32, DOOR, .36), t, s * (HALF + .26), DOOR / 2, .62); } };
   const row = (b, y, z, x0, x1, n, cols, r = .11) => { for (let i = 0; i < n; i++) b.lit(sph(r, 6, 4), cols[i % cols.length], x0 + (x1 - x0) * i / (n - 1), y, z); };
-  const pack = p => ({ geo: p.k.geo(), glow: p.k.glow(), tex: p.tex, signs: p.k.signs || [], live: p.live });
+  const cut = k => { const n = 4, l = Array.from({ length: n }, () => new Kit()); for (const q of k.p) l[Math.max(0, Math.min(n - 1, Math.floor(-q[2].elements[14] / PER * n)))].p.push(q); return l.filter(q => q.p.length).map(q => { const g = q.geo(); g.computeBoundingBox(); return { g, a: g.boundingBox.min.z, b: g.boundingBox.max.z }; }); }; // en rodajas, para no dibujar lo que queda fuera
+  const pack = p => ({ parts: cut(p.k), glow: p.k.glow(), tex: p.tex, signs: p.k.signs || [], live: p.live });
   /* ---------- tejados: la fachada con su perfil es fina y detrás va un tejado de verdad ---------- */
   const prism = (w, h, d) => memo('pr' + [w, h, d], () => { const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0); const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; });
   // piñón escalonado: n escalones de alto dh, cada uno dw más estrecho; z es la cara de la calle

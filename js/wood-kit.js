@@ -2,7 +2,7 @@
 (function () {
   const T = window.THREE, PI = Math.PI, hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s); };
   const cache = new Map(), memo = (k, f) => { let g = cache.get(k); if (!g) cache.set(k, g = f()); return g; };
-  let LQ = 0; const qs = (n, lo) => LQ ? Math.max(lo, Math.round(n * .62)) : n; // menos lados para quien está lejos
+  let LQ = 0; const qs = (n, lo) => LQ ? Math.max(lo, Math.round(n * (LQ > 1 ? .45 : .62))) : n; // menos lados para quien está lejos
   const cyl = (a, b, h, s0 = 14, o = false, t0 = 0, t1 = PI * 2, s = qs(s0, 4)) => memo('c' + [a, b, h, s, o, t0, t1], () => new T.CylinderGeometry(a, b, h, s, 1, o, t0, t1));
   const sph = (r, a = 12, b = 8, ...k) => { a = qs(a, 5); b = qs(b, 3); return memo('s' + [r, a, b, k], () => new T.SphereGeometry(r, a, b, ...k)); };
   const box = (a, b, c) => memo('b' + [a, b, c], () => new T.BoxGeometry(a, b, c));
@@ -19,9 +19,9 @@
     doll(geo, x, z, ry = 0, s = 1, y = 0) { return this.add(geo, null, x, y, z, 0, ry, 0, s); }
     bake(list) {
       let n = 0; const src = list.map(([g, c, m]) => { const q = g.index ? (g._flat || (g._flat = g.toNonIndexed())) : g; n += q.attributes.position.count; return [q, c, m]; });
-      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Float32Array(n * 2), nm = new T.Matrix3(), v = new T.Vector3(); let o = 0;
-      for (const [q, c, m] of src) { const p = q.attributes.position, l = q.attributes.normal, k = q.attributes.color, u = q.attributes.uv; nm.getNormalMatrix(m); for (let i = 0; i < p.count; i++, o++) { v.fromBufferAttribute(p, i).applyMatrix4(m); P[o * 3] = v.x; P[o * 3 + 1] = v.y; P[o * 3 + 2] = v.z; v.fromBufferAttribute(l, i).applyMatrix3(nm).normalize(); N[o * 3] = v.x; N[o * 3 + 1] = v.y; N[o * 3 + 2] = v.z; if (c) { C[o * 3] = c.r; C[o * 3 + 1] = c.g; C[o * 3 + 2] = c.b; } else if (k) { C[o * 3] = k.getX(i); C[o * 3 + 1] = k.getY(i); C[o * 3 + 2] = k.getZ(i); } if (u) { U[o * 2] = u.getX(i); U[o * 2 + 1] = u.getY(i); } } }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); return g;
+      const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint16Array(n * 4).fill(65535), nm = new T.Matrix3(), v = new T.Vector3(); let o = 0;
+      for (const [q, c, m] of src) { const p = q.attributes.position, l = q.attributes.normal, k = q.attributes.color; nm.getNormalMatrix(m); for (let i = 0; i < p.count; i++, o++) { v.fromBufferAttribute(p, i).applyMatrix4(m); P[o * 3] = v.x; P[o * 3 + 1] = v.y; P[o * 3 + 2] = v.z; v.fromBufferAttribute(l, i).applyMatrix3(nm).normalize(); N[o * 4] = Math.round(v.x * 127); N[o * 4 + 1] = Math.round(v.y * 127); N[o * 4 + 2] = Math.round(v.z * 127); if (c) { C[o * 4] = c.r * 65535 + .5; C[o * 4 + 1] = c.g * 65535 + .5; C[o * 4 + 2] = c.b * 65535 + .5; } else if (k) { C[o * 4] = k.getX(i) * 65535 + .5; C[o * 4 + 1] = k.getY(i) * 65535 + .5; C[o * 4 + 2] = k.getZ(i) * 65535 + .5; } } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); return g; // compacto: 24 bytes por vértice
     }
     geo() { return this.bake(this.p); }
     glow() { return this.g.length ? this.bake(this.g) : null; }
@@ -211,7 +211,7 @@
   CAST.C = CAST.B.map(P => ({ ...P, legs: P.g === 'skirt' || P.g === 'short' ? P.legs && P.g === 'skirt' ? '#17171f' : P.s : '#17171f', legs2: '#17171f', top: '#17171f', skirt: '#1f1f2a', stripe: 0, lapel: 0, coat: P.coat ? 1 : 0, glass: 'dark', arms: P.arms.map(q => q === 'cross' ? 'cross' : 'up'), hold: 0, sleeve: '#17171f' }));
   CAST.R = CAST.H.map((P, i) => { const y = i % 3 ? '#ffd52e' : '#ffc814'; return { legs: '#33507a', top: y, sleeve: y, coat: '#e0a90a', shoe: ['#c8303f', '#2f7a4a', '#33507a'][i % 3], s: P.s, hc: P.hc, hat: ['nerz', y], w: P.w, h: P.h, belly: P.belly, eye: P.eye, mouth: ['O', 'n', 'D', '-', 's'][i % 5], beard: P.beard, beardc: P.beardc, glass: P.glass, arms: i % 5 === 1 ? ['swing', 'up'] : i % 4 === 2 ? ['up', 'up'] : ['swing', 'swing'], hold: i % 5 === 1 ? [, 'umb'] : [], x: (b, q) => { b.add(tor(q.R * 1.06, .025, 4, q.n), '#e0a90a', 0, .72, 0, PI / 2); for (let k = 0; k < 3; k++) b.add(sph(.035, 5, 4), '#33507a', .02, .5 + k * .17, q.R * (1.2 - k * .08)); b.add(rb(.2, .12, .03, .02), '#e8f0f8', 0, q.SH - .2, -q.R - .015); } }; });
   const DOLL = new Map();
-  function doll(set, i, hi, f = 0, lo = 0) { const n = CAST[set].length; i = ((i % n) + n) % n; const id = set + i + (hi ? 'h' : lo ? 'l' : '') + f; let g = DOLL.get(id); if (!g) { LQ = lo ? 1 : 0; const k = person(CAST[set][i], hi, f); LQ = 0; g = k.geo(); g._glow = k.glow(); DOLL.set(id, g); } return g; }
+  function doll(set, i, hi, f = 0, lo = 0) { const n = CAST[set].length; i = ((i % n) + n) % n; const id = set + i + (hi ? 'h' : lo ? 'l' + lo : '') + f; let g = DOLL.get(id); if (!g) { LQ = lo; const k = person(CAST[set][i], hi, f); LQ = 0; g = k.geo(); g._glow = k.glow(); DOLL.set(id, g); } return g; }
 
   /* ---------- atrezo: cada función devuelve una pieza en el origen, mirando hacia +z ---------- */
   const mk = f => { const m = new Map(); return (...a) => { const k = a.join(); let q = m.get(k); if (!q) { q = new Kit(); f(q, ...a); m.set(k, q); } return q; }; };
