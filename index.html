@@ -71,19 +71,22 @@ body.phr #say{font-size:clamp(24px,7vw,32px);line-height:1.06}
 #cover{position:relative;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;overflow:auto}
 #cview{position:relative;flex:1 1 auto;min-height:290px;overflow:hidden}#cv1{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #cover h1{position:absolute;left:0;right:0;top:6px;margin:0;height:72px}#cv2{display:block;width:100%;height:72px;image-rendering:pixelated}
-#chead{position:absolute;left:62px;right:62px;top:84px;text-align:center;font-weight:700;line-height:1;text-shadow:3px 0 #17131f,-3px 0 #17131f,0 3px #17131f,0 -3px #17131f,3px 3px #17131f,-3px 3px #17131f,3px -3px #17131f,-3px -3px #17131f}
+#csub{position:absolute;left:0;right:0;top:79px;margin:0;text-align:center;font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-size:27px;line-height:1;color:#fff8e4;text-shadow:2px 0 #17131f,-2px 0 #17131f,0 2px #17131f,0 -2px #17131f,2px 2px #17131f,-2px 2px #17131f,2px -2px #17131f,-2px -2px #17131f}
+#chead{position:absolute;left:62px;right:62px;top:111px;text-align:center;font-weight:700;line-height:1;text-shadow:3px 0 #17131f,-3px 0 #17131f,0 3px #17131f,0 -3px #17131f,3px 3px #17131f,-3px 3px #17131f,3px -3px #17131f,-3px -3px #17131f}
 #cname{display:block;font-weight:400;font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-size:46px;line-height:.86}#ctopic{display:block;margin-top:4px;font-size:18px;color:#ffd24a}
 #cdots{display:flex;justify-content:center;gap:7px;margin-top:9px}#cdots i{border:3px solid #17131f;background:#fff0cc;box-sizing:content-box;width:8px;height:8px}#cdots i.on{width:22px;background:#ffd24a}
-#cover .arr{position:absolute;top:84px;width:48px;height:48px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border-color:#17131f;background:#ffd24a;color:#17131f;box-shadow:0 4px 0 #a97a17}#cprev{left:10px}#cnext{right:10px}
-#cpan{position:relative;flex:none}#cv3{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#cq{position:relative;padding:22px 12px 18px;text-align:center}#qs,#qen{text-shadow:2px 0 var(--ps),-2px 0 var(--ps),0 2px var(--ps),0 -2px var(--ps),2px 2px var(--ps),-2px 2px var(--ps)}
+#cover .arr{position:absolute;top:111px;width:48px;height:48px;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border-color:#17131f;background:#ffd24a;color:#17131f;box-shadow:0 4px 0 #a97a17}#cprev{left:10px}#cnext{right:10px}
+#cpan{position:relative;flex:none}#cv3{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#cq{position:relative;padding:13px 12px 10px;text-align:center}#qs,#qen{text-shadow:2px 0 var(--ps),-2px 0 var(--ps),0 2px var(--ps),0 -2px var(--ps),2px 2px var(--ps),-2px 2px var(--ps)}
 #qs{font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-weight:400;font-size:clamp(28px,8.8vw,38px);line-height:1.1;white-space:pre}
 #q2{display:inline-block;min-width:1.7em;height:1.1em;vertical-align:bottom;border-bottom:3px solid #ffd24a;color:#ffd24a}#q2.on{min-width:0;border-color:transparent}
 #qen{margin:4px 0 13px;font-size:17px;line-height:1.15;color:#fff}
-#qo{display:flex;justify-content:center;gap:10px}#qo span{flex:0 1 112px;padding:8px 4px 9px;border:3px solid rgba(255,248,228,.6);background:var(--ps);font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-weight:400;font-size:33px;line-height:.86;color:#fff8e4;transition:opacity .25s,background .15s}
-#qo.s0 span{opacity:0}#qo.s2 span{opacity:.5}#qo.s2 .ok{opacity:1;background:#fff0cc;border-color:#fff0cc;color:#17131f}
+#qo{--p:3px;position:relative;height:calc(var(--p)*37);margin:0 -12px}#cv4{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#qo span{position:absolute;top:calc(var(--p)*2);height:calc(var(--p)*13);display:flex;align-items:center;justify-content:center;padding-bottom:calc(var(--p)*.8);font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-size:calc(var(--p)*11.4);line-height:.8;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);transition:opacity .25s}#qo.s2 span:not(.ok){opacity:.5}
 #cgo{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px 20px}
 #cgo button{height:62px;padding:4px 6px;border-color:#0b0a12;font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-weight:400;font-size:32px;line-height:.9}#cgo i{display:block;margin-top:4px;font:700 15px/1.1 "Atkinson Hyperlegible",Verdana,sans-serif}#cgo i:empty{display:none}
 #g0{background:#ffd24a;color:#17131f;box-shadow:0 4px 0 #a97a17}#g1{background:#c42f3f;color:#fff;box-shadow:0 4px 0 #741723}
+@media(max-height:739px){#qo{--p:2px}#qen{margin-bottom:9px}#cq{padding:14px 12px 10px}#cgo{padding-bottom:16px}}
+@media(max-height:620px){#cview{min-height:262px}#cq{padding-top:6px}#csub{top:76px;font-size:25px}#chead,#cover .arr{top:102px}#cgo button{height:54px}}
 @media(orientation:landscape) and (max-height:560px){#cover{max-width:none;display:grid;grid-template:1fr/minmax(0,1fr) minmax(0,1fr)}#cview{min-height:0}#cpan{display:flex;flex-direction:column;justify-content:center;gap:16px}}
 </style>
 <style id="skin">
@@ -119,12 +122,13 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
   <div id="cview">
     <canvas id="cv1" aria-hidden="true"></canvas>
     <h1 aria-label="Doch!"><canvas id="cv2" aria-hidden="true"></canvas></h1>
+    <p id="csub">Push your way into German</p>
     <div id="chead" aria-live="polite"><b id="cname"></b><span id="ctopic"></span><span id="cdots" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
     <button class="arr" id="cprev" aria-label="Previous city"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h1v8h-1v-1h-1v-1h-1v-1h-1v-2h1v-1h1v-1h1z"/></svg></button>
     <button class="arr" id="cnext" aria-label="Next city"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1z"/></svg></button>
   </div>
   <div id="cpan"><canvas id="cv3" aria-hidden="true"></canvas>
-  <div id="cq" aria-hidden="true"><div id="qs"><span id="q1"></span><span id="q2"></span><span id="q3"></span></div><div id="qen"></div><div id="qo"><span></span><span></span><span></span></div></div>
+  <div id="cq" aria-hidden="true"><div id="qs"><span id="q1"></span><span id="q2"></span><span id="q3"></span></div><div id="qen"></div><div id="qo"><canvas id="cv4"></canvas><span></span><span></span><span></span></div></div>
   <div id="cgo"><button id="g0">Normal<i></i></button><button id="g1">Expert<i></i></button><div id="cfoot"><span id="cdays" hidden></span><a href="credits.html">Credits</a></div></div></div>
 </div></section>
 <section id="prosit" class="intro" hidden>
@@ -329,18 +333,38 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
   };
   const $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion: reduce)');
   let k = 'W', v = 0, u = 0, T = 1, last = 0, wipe = 0, shown = '', sized = '';
+  /* puertas como las del juego: uno del grupo cruza la correcta y entonces sale la respuesta */
+  const THRU = 3, GATE = [['#1f7fd6', '#124f8c', '#8cd0ff'], ['#8648cf', '#4f2487', '#cba6ff'], ['#cf7a0c', '#824703', '#ffc673']], ROAD = { W: ['#e3c494', '#d2ae7a', '#fff0cc'], K: ['#dcc4bc', '#c6a8a4', '#fff0dc'], B: ['#6a65a4', '#565090', '#a49fe0'], H: ['#8a9ac8', '#7484b4', '#d8e0f4'] };
+  function gates() {
+    const c = $('cv4'); if (!c.clientWidth) return; const px = parseInt(getComputedStyle($('qo')).getPropertyValue('--p')) || 3; fit(c, px); g.clearRect(0, 0, W, H);
+    const p = PHR[k][v % PHR[k].length], ok = p[4], done = still.matches || u > THRU, lane = Math.min(56, Math.floor((W - 8) / 3)), x0 = Math.round((W - lane * 3) / 2), q = ROAD[k];
+    r(INK, x0 - 3, 17, lane * 3 + 6, H - 17); r(q[2], x0 - 2, 17, lane * 3 + 4, H - 17); r(q[0], x0, 17, lane * 3, H - 17);
+    for (let i = 0; i < 26; i++) r(q[1], x0 + 1 + hash(i, 81) * (lane * 3 - 8), 19 + hash(i, 82) * (H - 21), 3 + hash(i, 83) * 4, 1);
+    for (let i = 0; i < 3; i++) { r('rgba(23,19,31,.34)', x0 + lane * i + 5, 17, lane - 10, 5); r('rgba(23,19,31,.16)', x0 + lane * i + 5, 22, lane - 10, 4); }
+    // recorrido: espera abajo, se coloca delante de su puerta y la cruza
+    const mid = x0 + lane * 1.5, to = x0 + lane * (ok + .5), side = Math.abs(to - mid) > 2, a = Math.max(0, Math.min(1, (u - .9) / .8)), b = Math.max(0, Math.min(1, (u - (side ? 1.7 : 1.3)) / (side ? 1.3 : 1.7))), walk = side && a > 0 && a < 1 || b > 0 && b < 1, foot = H - 1 - (H - 1) * b;
+    for (let i = 0; i < 3; i++) for (const e of [x0 + lane * i + 2, x0 + lane * i + lane - 6]) { r(INK, e, 13, 4, 18); r('#c9a06c', e + 1, 14, 2, 16); }
+    if (!done || still.matches) { g.save(); g.beginPath(); g.rect(0, 9, W, H); g.clip(); who(k, v, still.matches ? to : mid + (to - mid) * a, still.matches ? H - 1 : foot, a > .15 || !side && u > 1.3 || still.matches ? 'back' : 'front', walk ? 1 + Math.floor(T * 7) % 2 : 0); g.restore(); }
+    [...$('qo').querySelectorAll('span')].forEach((e, i) => {
+      const x = x0 + lane * i, good = done && i === ok, [m, d, l] = good ? ['#23914a', '#0f5c2c', '#8ff0a8'] : GATE[i];
+      g.globalAlpha = 1; r(INK, x + 1, 0, lane - 2, 18); if (good) r('#fff6dc', x + 2, 1, lane - 4, 16); r(m, x + 3, 2, lane - 6, 14); r(l, x + 3, 2, lane - 6, 1); r(d, x + 3, 14, lane - 6, 2);
+      if (done && !good) { r('rgba(23,19,31,.45)', x + 1, 0, lane - 2, 18); }
+      e.style.left = x * c.clientWidth / W + 'px'; e.style.width = lane * c.clientWidth / W + 'px';
+    });
+    if (done && !still.matches) { const z = u - THRU; if (z < .8) for (let i = 0; i < 12; i++) { const n = i / 12 * Math.PI * 2, w = 8 + z * 26; g.globalAlpha = 1 - z / .8; r(['#ffd24a', '#fff6c8', '#8ff0a8'][i % 3], to + Math.cos(n) * w, 20 + Math.sin(n) * w * .6, 2, 2); } g.globalAlpha = 1; }
+  }
   function phrase() { // primero la frase, luego las opciones, luego la correcta
-    const p = PHR[k][v % PHR[k].length], st = still.matches || u > 2.6 ? 2 : u > .7 ? 1 : 0, id = k + v + st; if (id === shown) return; shown = id;
+    const p = PHR[k][v % PHR[k].length], st = still.matches || u > THRU ? 2 : 1, id = k + v + st; if (id === shown) return; shown = id;
     if (k + v !== sized) { sized = k + v; const q = $('qs'); q.style.fontSize = ''; $('q1').textContent = p[0]; $('q2').className = ''; $('q2').textContent = p[3][p[4]]; $('q3').textContent = p[1]; let z = parseFloat(getComputedStyle(q).fontSize); while (q.scrollWidth > q.clientWidth && z > 16) q.style.fontSize = --z + 'px'; }
     $('q1').textContent = p[0]; $('q2').textContent = st === 2 ? p[3][p[4]] : ''; $('q2').className = st === 2 ? 'on' : ''; $('q3').textContent = p[1]; $('qen').textContent = p[2];
-    $('qo').className = 's' + st; [...$('qo').children].forEach((e, i) => { e.textContent = p[3][i]; e.className = st === 2 && i === p[4] ? 'ok' : ''; });
+    $('qo').className = 's' + st; [...$('qo').querySelectorAll('span')].forEach((e, i) => { e.textContent = p[3][i]; e.className = st === 2 && i === p[4] ? 'ok' : ''; });
   }
   function fit(c, px) { const w = Math.round(c.clientWidth / px), h = Math.round(c.clientHeight / px); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } g = c.getContext('2d'); g.imageSmoothingEnabled = false; W = w; H = h; }
   function paint() {
     const c = $('cv1'), n = $('cv2'); if (!c.clientWidth) return; const head = $('chead').offsetTop + $('chead').offsetHeight;
     let px = 4; while (px > 2 && (c.clientWidth / px < 116 || c.clientHeight / px + 8 < 89 + head / px)) px--;
     fit(c, px); scene(k, T, Math.ceil(head / px) + 2); if (wipe > 0) for (let x = 0; x < W; x += 12) r(INK, x, 0, Math.ceil(12 * wipe / .3), H);
-    ground(px); fit(n, 2); g.clearRect(0, 0, W, H); title(T);
+    ground(px); gates(); fit(n, 2); g.clearRect(0, 0, W, H); title(T);
   }
   const BASE = { W: ['#4f8a44', '#437a3c', '#376a34', '#2c5a2c'], K: ['#3b6d9c', '#316090', '#285382', '#214872'], B: ['#26213e', '#2a2445', '#2a2445', '#2a2445'], H: ['#1d4770', '#1a4068', '#183a60', '#163458'] };
   function ground(px) { // el suelo o el agua de la ciudad sigue por debajo de la frase y los botones
@@ -356,7 +380,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
   const t0 = () => T;
   window.DochCover = {
     show(c, still0) { if (c !== k && !still.matches && !still0) wipe = .3; if (c !== k || still0) { k = c; v = 0; u = 0; } shown = sized = ''; phrase(); paint(); },
-    tick() { const n = performance.now(), d = Math.min(.1, (n - last) / 1000); last = n; T += d; u += d; wipe = Math.max(0, wipe - d); if (u > 5.6) { u = 0; v++; } phrase(); paint(); },
+    tick() { const n = performance.now(), d = Math.min(.1, (n - last) / 1000); last = n; T += d; u += d; wipe = Math.max(0, wipe - d); if (u > 5.8) { u = 0; v++; } phrase(); paint(); },
     still() { shown = sized = ''; phrase(); paint(); }
   };
   if (document.fonts) document.fonts.ready.then(() => { shown = sized = ''; if ($('qs') && $('qs').clientWidth) phrase(); });
