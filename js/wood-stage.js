@@ -1,0 +1,77 @@
+/* Doch! en 3D: herramientas para montar sitios. Suelos dibujados, rótulos, gente, cuerdas, focos y fachadas */
+(function () {
+  const { T, Kit, cyl, sph, box, tor, rb, doll, A, hash, PI, memo } = window.DochKit, D = window.DochWorld, PER = D.PER, RW = D.RW, HALF = D.HALF;
+  const mood = (sky, sun, si, hs, hg, hi) => ({ sky, sun, si, hs, hg, hi });
+  const K1 = f => { const m = new Map(); return (...a) => { const k = a.join(); let q = m.get(k); if (!q) { q = new Kit(); m.set(k, q); f(q, ...a); } return q; }; };
+  // los rótulos de una pieza viajan con ella cuando se mete dentro de otra
+  const put0 = Kit.prototype.put; Kit.prototype.put = function (k, x, z, ry = 0, s = 1, y = 0) { put0.call(this, k, x, z, ry, s, y); if (k.signs) { const c = Math.cos(ry), d = Math.sin(ry); this.signs = this.signs || []; for (const q of k.signs) this.signs.push({ ...q, x: x + (q.x * c + q.z * d) * s, y: y + q.y * s, z: z + (-q.x * d + q.z * c) * s, ry: ry + q.ry, h: q.h * s }); } return this; };
+  const tint = (c, k) => '#' + new T.Color(c).offsetHSL(0, 0, k).getHexString();
+
+  /* ---------- suelos dibujados: 32 px por unidad, x de -8 a 8, z de 0 a -26 ---------- */
+  const PX = 32, FW = 16;
+  function floorTex(paint) { const c = document.createElement('canvas'); c.width = FW * PX; c.height = PER * PX; const g = c.getContext('2d'); g.translate(0, PER * PX); g.scale(PX, -PX); g.translate(FW / 2, 0); paint(g); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; }
+  const rr = (g, c, x, y, w, h, r = .06) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); g.fill(); };
+  const el = (g, c, x, y, a, b = a, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
+  const P = {
+    fill: (g, c, x0 = -8, x1 = 8) => { g.fillStyle = c; g.fillRect(x0, 0, x1 - x0, PER); },
+    stones(g, c, x0, x1, w, h, k = .08, crack = 0) { P.fill(g, tint(c, -.1), x0, x1); for (let j = 0; j * h < PER - .01; j++) for (let i = -1; x0 + i * w < x1; i++) { const o = (j % 2) * w / 2, x = Math.max(x0, x0 + i * w + o), e = Math.min(x1, x0 + (i + 1) * w + o); if (e - x < .1) continue; rr(g, tint(c, (hash(i + 3, j) - .5) * k), x + .025, j * h + .025, e - x - .05, h - .05, Math.min(.1, h * .2)); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + .07, j * h + .045, e - x - .14, .03); if (crack && hash(j, i) < crack) { g.strokeStyle = tint(c, -.14); g.lineWidth = .03; g.beginPath(); g.moveTo(x + .2, j * h + .15); g.lineTo(x + .5, j * h + .55); g.lineTo(x + .4, j * h + .95); g.stroke(); } } },
+    deck(g, c, x0, x1, h = .5) { for (let j = 0; j * h < PER - .01; j++) { rr(g, tint(c, (hash(j, x0 + 9) - .5) * .09), x0, j * h + .015, x1 - x0, h - .03, .03); g.fillStyle = tint(c, -.08); g.fillRect(x0 + hash(j, 1) * (x1 - x0) * .6, j * h + .2, 1.4, .025); for (const x of [x0 + .15, x1 - .15]) el(g, tint(c, -.22), x, j * h + h / 2, .035); } },
+    check(g, a, b, x0, x1, s = 1) { for (let j = 0; j * s < PER - .01; j++) for (let i = 0; x0 + i * s < x1 - .01; i++) { rr(g, tint((i + j) % 2 ? a : b, (hash(i, j) - .5) * .03), x0 + i * s + .01, j * s + .01, s - .02, s - .02, .03); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = .06; g.beginPath(); g.moveTo(x0 + (i + .12) * s, (j + .45) * s); g.lineTo(x0 + (i + .45) * s, (j + .12) * s); g.stroke(); } },
+    runner(g, c, d, w) { rr(g, d, -w / 2 - .14, 0, w + .28, PER, 0); rr(g, c, -w / 2, 0, w, PER, 0); g.fillStyle = tint(c, -.05); for (let j = 0; j < 70; j++) g.fillRect(-w / 2 + hash(j, 3) * w * .8, hash(j, 4) * PER, .5, .035); },
+    sand(g, c, x0, x1) { P.fill(g, c, x0, x1); for (let i = 0; i < 190; i++) { g.strokeStyle = tint(c, i % 2 ? .05 : -.07); g.lineWidth = .05; const x = x0 + hash(i, 1) * (x1 - x0), y = hash(i, 2) * PER; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + .35, y - .12, x + .7, y); g.stroke(); } },
+    water(g, c, x0, x1, l) { P.fill(g, c, x0, x1); for (let i = 0; i < 60; i++) el(g, tint(c, (hash(i, 3) - .5) * .09), x0 + hash(i, 1) * (x1 - x0), hash(i, 2) * PER, 1.4, .35); g.lineCap = 'round'; for (let i = 0; i < 120; i++) { g.strokeStyle = l; g.globalAlpha = .25 + hash(i, 6) * .4; g.lineWidth = .05; const x = x0 + hash(i, 4) * (x1 - x0), y = hash(i, 5) * PER, w = .3 + hash(i, 7) * .7; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - .1, x + w, y); g.stroke(); } g.globalAlpha = 1; },
+    bits(g, n, cs) { for (let i = 0; i < n; i++) { g.save(); g.translate((hash(i, 21) - .5) * 14, hash(i, 22) * PER); g.rotate(i); g.fillStyle = cs[i % cs.length]; g.fillRect(-.07, -.045, .14, .09); g.restore(); } },
+    curb(g, c) { for (const s of [-1, 1]) for (let j = 0; j < PER / 1.3; j++) { const x = s > 0 ? HALF : -HALF - .3; rr(g, tint(c, -.14), x, j * 1.3, .3, 1.3, 0); rr(g, tint(c, (hash(j, s) - .5) * .05), x + .02, j * 1.3 + .02, .26, 1.24, .05); } },
+    puddles(g, n, cs) { for (let i = 0; i < n; i++) { const x = -2 + hash(i, 31) * 4, y = (i + .2 + hash(i, 32) * .6) * PER / n; g.save(); g.beginPath(); g.ellipse(x, y, .95, .36, 0, 0, 7); g.ellipse(x + .6, y + .22, .5, .24, 0, 0, 7); g.clip(); P.fill(g, '#4a4684', x - 2, x + 2); for (let k = 0; k < 2; k++) { const c = new T.Color(cs[(i + k) % cs.length]).getStyle().replace('rgb(', 'rgba(').replace(')', ',.75)'); P.glow(g, c, x - .35 + k * .8, y + .05, .55); } g.globalAlpha = .5; rr(g, '#ffffff', x - .6, y - .25, .7, .05); g.restore(); } },
+    plank(g, c, x0, x1, n) { const w = (x1 - x0) / n; for (let i = 0; i < n; i++) { const o = hash(i, x0 + 9) * 5; for (let j = -1; j < 6; j++) { const y = j * 5.2 + o; rr(g, tint(c, (hash(i, j + 3) - .5) * .08), x0 + i * w + .015, y, w - .03, 5.17, .03); for (const e of [.15, 5]) el(g, tint(c, -.18), x0 + (i + .5) * w, y + e, .035); for (let k = 0; k < 4; k++) { g.fillStyle = tint(c, -.06); g.fillRect(x0 + i * w + .08 + hash(i, k) * Math.max(0, w - .2), y + hash(k, j + 2) * 4, .025, .9); } } } },
+    rhomb(g, c, w) { for (let j = 0; j < 20; j++) for (const s of [-1, 1]) { const x = s * w, y = j * 1.3 + .65; g.fillStyle = c; g.beginPath(); g.moveTo(x, y - .42); g.lineTo(x + .26, y); g.lineTo(x, y + .42); g.lineTo(x - .26, y); g.fill(); } },
+    grass(g, c, x0, x1) { P.fill(g, c, x0, x1); for (let i = 0; i < 110; i++) el(g, tint(c, (hash(i, 2) - .5) * .09), x0 + hash(i, 3) * (x1 - x0), hash(i, 4) * PER, .5 + hash(i, 5) * .6, .3 + hash(i, 6) * .3); for (let i = 0; i < 320; i++) { g.strokeStyle = tint(c, i % 2 ? .1 : -.1); g.lineWidth = .035; const x = x0 + hash(i, 7) * (x1 - x0), y = hash(i, 8) * PER; g.beginPath(); g.moveTo(x, y); g.lineTo(x + .05, y - .18); g.moveTo(x + .08, y); g.lineTo(x + .15, y - .13); g.stroke(); } for (let i = 0; i < 46; i++) { const x = x0 + hash(i, 9) * (x1 - x0), y = hash(i, 10) * PER; for (let k = 0; k < 5; k++) el(g, ['#fff', '#ffe26a', '#ff9ab0'][i % 3], x + Math.cos(k * 1.257) * .08, y + Math.sin(k * 1.257) * .08, .05); el(g, '#f7b23a', x, y, .04); } },
+    prints(g) { for (let i = 0; i < 44; i++) { const x = Math.sin(i * .35) * 1.2 + (i % 2 ? .17 : -.17), y = i * PER / 44; el(g, 'rgba(120,76,34,.28)', x, y, .09, .17); el(g, 'rgba(120,76,34,.28)', x, y + .22, .07, .07); } },
+    glow(g, c, x, y, r) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  };
+
+  /* ---------- un sitio: piezas quietas, rótulos y lo que se mueve ---------- */
+  const tag = (k, s, x, y, z, h, c, bg = '', o = {}) => { (k.signs = k.signs || []).push({ s, x, y, z, h, c, bg, ry: 0, ...o }); };
+  class Place {
+    constructor() { this.k = new Kit(); this.live = []; }
+    put(k, x, z, ry = 0, s = 1, y = 0) { this.k.put(k, x, z, ry, s, y); return this; }
+    line(list, side, x, off = 0) { list.forEach((q, i) => { if (!q) return; const [k, dx = 0, s = 1, ry = -side * (PI / 2 - .4)] = q; this.put(k, side * (x + dx), -(i + .5 + off) * PER / list.length, ry, s); }); return this; }
+  }
+  const man = (k, set, i, x, z, ry = 0, s = .92, y = 0) => k.doll(doll(set, i, false, 0, 1), x, z, ry, s, y);
+  const crowd = K1((k, set, i, n = 5) => { for (let q = 0; q < n; q++) man(k, set, i + q * 3 + (q > 2 ? 1 : 0), (q % 3 - 1) * .9 + (q > 2 ? .45 : 0), -(q / 3 | 0) * .9, (hash(q, i) - .5) * .9); });
+
+  const lantern = K1((k, c) => { k.add(cyl(.16, .22, .3, 8), '#2f2a3c', 0, .15, 0); k.add(cyl(.05, .07, 2.7, 7), '#2f2a3c', 0, 1.5, 0); k.add(cyl(.2, .13, .08, 6), '#2f2a3c', 0, 2.86, 0); k.lit(cyl(.19, .13, .4, 6), c, 0, 3.1, 0); k.add(cyl(.02, .27, .24, 6), '#2f2a3c', 0, 3.42, 0); });
+  const flagK = K1(k => k.add(cyl(.21, .001, .46, 3), '#ffffff', 0, -.23, 0, 0, 0, 0, 1, 1, .1)), bulbK = K1(k => k.lit(sph(.1, 6, 4), '#ffffff')), wireK = K1(k => { for (let i = 0; i < 12; i++) { const u = i / 12 * 2 - 1, v = (i + 1) / 12 * 2 - 1; k.limb([u * 5.2, u * u * .9, 0], [v * 5.2, v * v * .9, 0], .018, '#2a2440', .018, 3); } });
+  // cuerdas de lado a lado con banderines o bombillas, meciéndose
+  const strung = (n, y, cs, lit) => (S, z, t, inside) => { for (let q = 0; q < n; q++) { const Z = z - (q + .4) * PER / n; if (!inside(Z) || Z > -9) continue; S.put('wire', wireK(), 0, y, Z); for (let i = 0; i < 13; i++) { const u = (i + .5) / 13 * 2 - 1; S.put(lit ? 'bulb' : 'flag', lit ? bulbK() : flagK(), u * 5.1, y + u * u * .87, Z, 0, 1, { c: cs[i % cs.length], rx: lit ? 0 : Math.sin(t * 2.4 + i * .7 + q) * .3 }); } } };
+
+  const wall = (p, c, top, h, x = 7.6) => { for (const s of [-1, 1]) { p.k.add(box(.4, h, PER), c, s * x, h / 2, -PER / 2); p.k.add(box(.62, .34, PER), top, s * x, h, -PER / 2); } };
+  const beamK = K1(k => k.lit(cyl(.05, .55, 9, 8, true), '#ffffff', 0, -4.5, 0));
+  const beams = cs => (S, z, t, inside) => { for (let i = 0; i < 6; i++) { const Z = z - (i + .5) * PER / 6; if (inside(Z) && Z < -9) S.beam(beamK(), (i % 2 ? 1 : -1) * 4.2, 8, Z, Math.sin(t * 1.3 + i * 2) * .5 + (i % 2 ? -.35 : .35), Math.sin(t * .9 + i) * .3, cs[i % cs.length]); } };
+  const DOOR = 3.5, wings = (b, c, h, t, d = 1.2) => { for (const s of [-1, 1]) b.add(box(10, h, d), c, s * (HALF + 5.35), h / 2, 0); b.add(box(RW + .8, h - DOOR, d), c, 0, DOOR + (h - DOOR) / 2, 0); if (t) { b.add(box(RW + 1, .26, .36), t, 0, DOOR, .62); for (const s of [-1, 1]) b.add(box(.32, DOOR, .36), t, s * (HALF + .26), DOOR / 2, .62); } };
+  const row = (b, y, z, x0, x1, n, cols, r = .11) => { for (let i = 0; i < n; i++) b.lit(sph(r, 6, 4), cols[i % cols.length], x0 + (x1 - x0) * i / (n - 1), y, z); };
+  const pack = p => ({ geo: p.k.geo(), glow: p.k.glow(), tex: p.tex, signs: p.k.signs || [], live: p.live });
+  /* ---------- tejados: la fachada con su perfil es fina y detrás va un tejado de verdad ---------- */
+  const prism = (w, h, d) => memo('pr' + [w, h, d], () => { const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0); const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; });
+  // piñón escalonado: n escalones de alto dh, cada uno dw más estrecho; z es la cara de la calle
+  const steps = (k, x, y, z, w, n, dw, dh, c, cap, roof, depth) => { for (let q = 0; q < n; q++) { const W = w - q * dw; k.add(box(+W.toFixed(3), dh, .3), c, x, y + (q + .5) * dh, z - .15); for (const s of q < n - 1 ? [-1, 1] : [0]) { const a = q < n - 1 ? dw / 2 + .1 : W + .12; k.add(box(+a.toFixed(3), .1, .4), cap, x + s * (W / 2 - a / 2 + .06), y + (q + 1) * dh, z - .15); } } const h = Math.min(n * dh * .97, w * n * dh / ((n - 1) * dw + .001) * .97, n * dh * w / (w - (w - (n - 1) * dw) * .9)); k.add(prism(+(w + .1).toFixed(3), +Math.min(h, n * dh * .96).toFixed(3), depth), roof, x, y, z - .22 - depth / 2); };
+  // sala de cristal con cubierta ondulada: picos en los bordes, hundida por el centro
+  const mesh3 = (pts, idx) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Array(pts.length / 3 * 2).fill(0), 2)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  function glassHall(k, o) {
+    const { x0, x1, zf, zb, y0, base, amp, rise, n, m, cols, cw, rows, wy } = o, crest = t => Math.pow(1 - Math.abs(Math.sin(PI * t)), 1.15), H = (u, v) => y0 + base + rise * u * u + amp * (crest(u * n + .12) * Math.pow(v, 2.4) + .8 * crest(u * m + .62) * Math.pow(1 - v, 2.4)), X = u => x0 + (x1 - x0) * u, Z = v => zb + (zf - zb) * v, NU = cols * 4, NV = 10;
+    const p = [], q = []; for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) p.push(X(i / NU), H(i / NU, j / NV), Z(j / NV)); for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; q.push(a, a + 1, b + 1, a, b + 1, b); } k.add(mesh3(p, q), '#ffffff');
+    const wall = (f, a, b, N, c) => { const P = [], I = []; for (let i = 0; i <= N; i++) { const [x, y, z] = f(a + (b - a) * i / N); P.push(x, y0, z, x, y, z); } for (let i = 0; i < N; i++) { const a = i * 2; I.push(a, a + 2, a + 3, a, a + 3, a + 1); } k.add(mesh3(P, I), c); }, F = u => [X(u), H(u, 1), zf], B = u => [X(1 - u), H(1 - u, 0), zb], R = v => [x1, H(1, 1 - v), Z(1 - v)], L = v => [x0, H(0, v), Z(v)];
+    for (let i = 0; i < cols; i++) wall(F, i / cols, (i + 1) / cols, 4, i % 2 ? '#98d4f0' : '#c4eafa'); wall(B, 0, 1, NU, '#a8dcf2'); for (let i = 0; i < 4; i++) { wall(R, i / 4, (i + 1) / 4, 4, i % 2 ? '#98d4f0' : '#c4eafa'); wall(L, i / 4, (i + 1) / 4, 4, i % 2 ? '#98d4f0' : '#c4eafa'); }
+    const rim = (f, N) => { for (let i = 0; i < N; i++) k.limb(f(i / N), f((i + 1) / N), .06, '#ffffff', .06, 5); }; rim(F, NU); rim(B, NU / 2); rim(R, 8); rim(L, 8);
+    for (let i = 0; i < cols; i++) { const u = (i + .5) / cols; for (let r = 0; r < 12; r++) { const y = wy + r * rows, e = hash(i, r + 4); if (y + rows * .45 > Math.min(H((i + .15) / cols, 1), H((i + .85) / cols, 1), H(u, 1))) break; k[e > .62 ? 'lit' : 'add'](rb(cw, rows * .68, .05, cw * .28), e > .62 ? '#ffe9a8' : e > .3 ? '#e0f6ff' : '#78bce0', X(u), y, zf + .02); } }
+    for (let i = 0; i < cols * 3; i++) { const u = .03 + hash(i, 71) * .94, v = .12 + hash(i, 72) * .76, e = .012, dx = (H(u + e, v) - H(u - e, v)) / (2 * e * (x1 - x0)), dz = (H(u, v + e) - H(u, v - e)) / (2 * e * (zf - zb)); if (Math.abs(dx) + Math.abs(dz) < .7) k.add(cyl(.085, .085, .02, 8), '#cfdcea', X(u), H(u, v) + .008, Z(v), Math.atan(dz), 0, -Math.atan(dx)); }
+  }
+  const PIECE = {}; // piezas que comparten varias ciudades
+  const city = (c, o) => { const b = { ...D }, on = q => q === c; // cambia una ciudad entera sin tocar las demás
+    D.env = (q, z) => !on(q) ? b.env(q, z) : memo('env2' + c + z, () => { const p = new Place(); o.site[z](p); return { ...pack(p), edge: p.edge || o.edge }; });
+    D.moodOf = (q, z, n) => !on(q) ? b.moodOf(q, z, n) : z < 0 ? o.street(n) : o.mood[z];
+    D.face = (q, z) => !on(q) ? b.face(q, z) : memo('face2' + c + z, () => { const k = new Kit(), s = o.face[z](k); return { id: 'face2' + c + z, kit: k, s }; });
+    D.skyline = q => !on(q) ? b.skyline(q) : memo('sky2' + c, () => { const p = new Place(); o.skyline(p); return pack(p); });
+    D.cover = q => !on(q) ? b.cover(q) : memo('cov2' + c, () => { const p = new Place(); o.cover(p); return pack(p); }); if (o.cmood) D.CMOOD[c] = o.cmood; };
+  D.FW = FW; window.DochStage = { mood, K1, tint, floorTex, rr, el, P, tag, Place, man, crowd, lantern, flagK, bulbK, wireK, strung, wall, beams, DOOR, wings, row, pack, prism, steps, glassHall, PIECE, city };
+})();
