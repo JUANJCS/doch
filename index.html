@@ -208,7 +208,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 /* Dos aspectos, un solo juego: 'pixel' (el de siempre) y '3d' (madera). Las reglas, las palabras y los récords son los mismos.
    DEFAULT es el que ve quien entra por primera vez; ?look=3d o ?look=pixel en el enlace lo fija. */
 window.DochLook = (() => {
-  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '1', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood'];
+  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '2', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood'];
   const L = { on: false, busy: false }; let want = DEFAULT, loaded = false;
   try { want = localStorage.getItem('ddd-look') || DEFAULT; } catch (e) {}
   const url = new URLSearchParams(location.search).get('look'); if (url === '3d' || url === 'pixel') want = url;
