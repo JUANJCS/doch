@@ -217,7 +217,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 /* Dos aspectos, un solo juego: 'pixel' (el de siempre) y '3d' (volumen). Las reglas, las palabras y los récords son los mismos.
    DEFAULT es el que ve quien entra por primera vez; ?look=3d o ?look=pixel en el enlace lo fija. */
 window.DochLook = (() => {
-  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '8', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'];
+  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '9', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'];
   const L = { on: false, busy: false }; let want = DEFAULT, loaded = false;
   try { want = localStorage.getItem('ddd-look') || DEFAULT; } catch (e) {}
   const url = new URLSearchParams(location.search).get('look'); if (url === '3d' || url === 'pixel') want = url;
@@ -2145,7 +2145,7 @@ function begin(){
   chance=1;jar=0;goal=3;jarT=0;deck={live:0,on:0,x:0,y:0,z:0,spin:0,tilt:0};ended=false;
   objs=[];falls=[];bits=[];pops=[];shots=[];fire=0;men=[];back=[];seen=[];miss={};bag=[];balls=[];conf=[];streak=0;perk={fire:0,shield:0,loot:0,cage:0,medic:0};forts=right=gates=0;untilFort=5;goldAt=2;kind='gate';toNext=0;segs=[{y:9999,z:-1,n:0}];inside=0;dead=0;ease=1;
   bye=0;order=mix([0,1,2,3,4]);newTheme(0);warmup();army=1;ax=tx=laneX(1);vx=0;sync();men.forEach(m=>m.y+=70);
-  $('start').hidden=$('end').hidden=true;$('word').hidden=false;$('say').textContent='';S='go';$('lvl').textContent='Level 1';bad=broke=0;jolt=hurt=0;props=[];ouch=null;hold=null;fest=false;trail=[];document.activeElement.blur();paused=false;wait3=0;$('pause').hidden=true;$('pb').hidden=false;
+  $('start').hidden=$('end').hidden=true;$('word').hidden=false;$('say').textContent='';S='go';$('lvl').textContent='Level 1';bad=broke=0;jolt=hurt=0;props=[];ouch=null;hold=null;fest=false;trail=[];flow=1;document.activeElement.blur();paused=false;wait3=0;$('pause').hidden=true;$('pb').hidden=false;
   try{if(!localStorage.getItem('ddd-drag')){localStorage.setItem('ddd-drag','1');$('say').className='';$('say').style.color='';$('say').textContent='Drag to the\ncorrect gate';sayT=sayMax=3.4;sayY=AY()-96;toasts=[]}}catch(e){} // solo la primera vez
 }
 const FEST=1e7,GAPY=8,HEAD=30;
@@ -2265,18 +2265,34 @@ function head(){
     const g=hold?hold.g:pending()||(ahead?{w:ahead.w,gold:ahead.gold,again:(mem[ahead.w.w]||0)>0&&!hintOf(ahead.w.w)}:null),e=$('word');if(g&&!dead){const q=g.w?g.w.w:g.k==='tent'?T.tents[g.z].name:'Pick one',z=g.bad?'not '+g.not:g.k==='tent'?(army*pushRate()>=g.max?'Push your way in!':'Too few friends'):!g.w?'Lasts until the next '+T.txt.one:g.gold?`+${short(win(g))} or -${short(cost(g))}`:`+${short(win(g))} / -${short(cost(g))}`;if(shownQ!==q){shownQ=q;gap($('ww'),q);const n=q.replace('_','____').length,b=innerWidth-30;$('ww').style.fontSize=(DochLook.on?Math.max(21,Math.min(40,b/(n*.57))):Math.max(25,Math.min(46,b/(n*.43))))+'px';$('wm').style.fontSize=Math.max(14,Math.min(17,(b-96)/((g.w?(g.bad?g.w.es:esL(g.w)).length:1)*.5)))+'px';refit=true}const cl=g.bad?'bad':g.gold?'gold':'';if(e.className!==cl)e.className=cl;if($('ws').textContent!==z)$('ws').textContent=z;const tl=g.w?mem[g.w.w]||0:0;if(tl!==shownT){shownT=tl;$('tally').hidden=!tl;$('tally').replaceChildren(...Array.from({length:tl},()=>document.createElement('i')))}if(g.w&&tl&&tipFor!==g&&tips>0){tips--;tipFor=g;try{localStorage.setItem('ddd-tips',tips)}catch(_){}}$('tip').hidden=!(tl&&tipFor===g);const wm=g.w?g.bad?g.w.es:esL(g.w):'';if($('wm').textContent!==wm)$('wm').textContent=wm;e.hidden=false;if(refit){refit=false;const w=$('ww'),m=w.nextElementSibling;for(let z=parseFloat(w.style.fontSize);z>17&&w.offsetHeight+m.offsetHeight>70;)w.style.fontSize=--z+'px'}}else if(shownQ!==''){shownQ='';$('ww').textContent=$('wm').textContent=$('ws').textContent='';$('tally').hidden=$('tip').hidden=true;shownT=0;e.className=''}
 }
 /* ---------- Simulación: el puente nunca se detiene ---------- */
+/* Cambiar de carril va con su propio reloj: responde igual aunque la calle esté parada para enseñar un fallo */
+let flow=1,slideT=0;
+function slide(d){
+  // muelle suave hacia el dedo
+  const mx=L+BW-20;tx=Math.min(tx,mx);
+  const goal=S==='idle'?(L+BW/2):Math.min(tx,mx);vx+=((goal-ax)*190-vx*24)*d;ax+=vx*d;ax=Math.max(L+20,Math.min(mx,ax));
+}
+function follow(d){
+  // la fila sigue el camino de la cabeza, como una conga
+  slideT+=d;trail.unshift([slideT,ax]);while(trail.length>2&&trail[trail.length-1][0]<slideT-1.4)trail.pop();
+  for(let i=0,j=0;i<ROWS;i++){const w=slideT-i*.03;while(j<trail.length-1&&trail[j][0]>w)j++;rowX[i]=trail[j][1]}
+  grow(d);sail(d);const N=men.length,full=Math.floor(N/ROWS),rest=N%ROWS;
+  men.forEach((m,i)=>{if(m.a<1)m.a=Math.min(1,m.a+d*4.5);if(deck.on){const b=i/5|0,k=Math.min(5,N-b*5),rr=Math.ceil(N/5),sp=Math.min(9.5,62/rr);m.x+=(deck.x+(i%5-(k-1)/2)*(b?7.2:5.6)-m.x)*Math.min(1,d*13);m.y+=(deck.y+5-(rr-1)*sp/2+b*sp-m.y)*Math.min(1,d*9);return}const q=i%ROWS,c=i/ROWS|0,k=full+(q<rest?1:0),mid=fest&&!T.festY&&q>2&&q<11;
+    const ox=mid?(c%2?1:-1)*(20+(c>>1)*6)+Math.sin(t*4+q*.7)*1.6:(c-(k-1)/2)*6.4+(q%2?.7:-.7)*(k>1?1:1.6),oy=q*GAPY-HEAD+(c%2)*2.2;
+    if(m.n){m.n=0;m.x=rowX[q]+ox;m.y=AY()+oy+5}m.c??=ox;m.c+=(ox-m.c)*Math.min(1,d*(mid?14:5));m.x+=(rowX[q]+m.c-m.x)*Math.min(1,d*14);m.y+=(AY()+oy-(pushing?3+3*Math.sin(t*16-q*.6):0)-m.y)*Math.min(1,d*(pushing?12:7))});
+}
 function step(d){
   if(S==='prosit')prositStep(d);camTo=0;
   cam+=(camTo-cam)*Math.min(1,d*6);if(cam<.3&&!camTo)cam=0;
   bad=Math.max(0,bad-d*.9);broke=Math.max(0,broke-d*.8);
-  if(hold){ // todo quieto menos los que se caen; un toque la salta
+  if(hold){flow=0;slide(d);follow(d);t+=d*Math.min(1,Math.abs(vx)/50); // todo quieto menos los que se caen; un toque la salta
     hold.t-=d;hold.age+=d;falls.forEach(f=>{f.t+=d;f.x+=f.vx*d;f.y+=f.vy*d});falls=falls.filter(f=>f.t<1);bits.forEach(b=>{b.t+=d*1.6;b.x+=b.vx*d;b.y+=b.vy*d;b.vy+=160*d});bits=bits.filter(b=>b.t<1);pops.forEach(p=>{p.t+=d*.5;p.y-=8*d});pops=pops.filter(p=>p.t<.8);
     if(hold.t<=0){hold=null;sayT=Math.min(sayT,.25)}head();const e=$('say'),u=U;e.style.top=(DochLook.on?sayTop():BAR+Math.max(4,sayY-(T.id?14:0))*u)+'px';e.style.opacity=1;return}
-  if(jolt>0){jolt-=d;d*=.1}
+  if(jolt>0){jolt-=d;flow=Math.min(flow,.25)}flow+=(1-flow)*Math.min(1,d*5);
   t+=d;const ay=AY();let v=S==='idle'?34:S==='go'?SPEED():0;
   if(dead&&S==='go'){dead+=d;v*=Math.max(0,1-dead);if(!bye){bye=1;outside=!objs.some(o=>o.k==='tent'&&o.on&&!o.done)&&zoneAt()<0;const e=$('say');e.className='';e.style.color='#fff';e.textContent=outside?T.txt.out:T.txt.lost;sayT=sayMax=3;sayY=AY()-70}if(dead>2)finish()}
   const pk=objs.find(o=>o.k==='perk'&&!o.done),top=4,slow=S==='go'&&pk&&pk.y>top&&pk.y<ay-118;
-  ease+=((slow?(ay-118-top)/5/SPEED():1)-ease)*Math.min(1,d*6);v*=S==='go'?ease:1;let dy=v*d;
+  ease+=((slow?(ay-118-top)/5/SPEED():1)-ease)*Math.min(1,d*6);v*=S==='go'?ease*flow:1;let dy=v*d;
   // cola de la carpa: tu grupo empuja y la calle avanza al ritmo al que entra la gente
   const tent=S==='go'&&!dead&&objs.find(o=>o.k==='tent'&&!o.done);pushing=false;
   if(tent){const tail=()=>tent.y+16+QL*tent.hp/tent.max;
@@ -2291,9 +2307,7 @@ function step(d){
       if(q.hit>0){q.hit-=d;q.x+=(q.to-q.x)*Math.min(1,d*16)}q.x=Math.max(L+5,Math.min(L+BW-5,q.x))});
     if(tent.on&&tent.hp>0)dy=Math.max(0,Math.min(dy,FRONT()-tail()))}
   scroll+=dy;segs.forEach(q=>q.y+=dy);while(segs.length>1&&segs[1].y>H+90)segs.shift();
-  // muelle suave hacia el dedo
-  const mx=L+BW-20;tx=Math.min(tx,mx);
-  const goal=S==='idle'?(L+BW/2):Math.min(tx,mx);vx+=((goal-ax)*190-vx*24)*d;ax+=vx*d;ax=Math.max(L+20,Math.min(mx,ax));
+  slide(d);
   if(S==='go'&&!dead){
     toNext-=dy;if(toNext<=0)spawn();
     if(!ahead&&(kind==='gate'||kind==='mid'||kind==='exit')&&!pending()){const gold=untilFort===goldAt;ahead=pickWord(gold);ahead.gold=gold} // se enseña en cuanto pasas la puerta anterior
@@ -2318,13 +2332,7 @@ function step(d){
     objs=objs.filter(o=>o.y<H+60);
     head();
   }
-  // la fila sigue el camino de la cabeza, como una conga
-  trail.unshift([t,ax]);while(trail.length>2&&trail[trail.length-1][0]<t-1.4)trail.pop();
-  for(let i=0,j=0;i<ROWS;i++){const w=t-i*.03;while(j<trail.length-1&&trail[j][0]>w)j++;rowX[i]=trail[j][1]}
-  grow(d);sail(d);const N=men.length,full=Math.floor(N/ROWS),rest=N%ROWS;
-  men.forEach((m,i)=>{if(m.a<1)m.a=Math.min(1,m.a+d*4.5);if(deck.on){const b=i/5|0,k=Math.min(5,N-b*5),rr=Math.ceil(N/5),sp=Math.min(9.5,62/rr);m.x+=(deck.x+(i%5-(k-1)/2)*(b?7.2:5.6)-m.x)*Math.min(1,d*13);m.y+=(deck.y+5-(rr-1)*sp/2+b*sp-m.y)*Math.min(1,d*9);return}const q=i%ROWS,c=i/ROWS|0,k=full+(q<rest?1:0),mid=fest&&!T.festY&&q>2&&q<11;
-    const ox=mid?(c%2?1:-1)*(20+(c>>1)*6)+Math.sin(t*4+q*.7)*1.6:(c-(k-1)/2)*6.4+(q%2?.7:-.7)*(k>1?1:1.6),oy=q*GAPY-HEAD+(c%2)*2.2;
-    if(m.n){m.n=0;m.x=rowX[q]+ox;m.y=ay+oy+5}m.c??=ox;m.c+=(ox-m.c)*Math.min(1,d*(mid?14:5));m.x+=(rowX[q]+m.c-m.x)*Math.min(1,d*14);m.y+=(ay+oy-(pushing?3+3*Math.sin(t*16-q*.6):0)-m.y)*Math.min(1,d*(pushing?12:7))});
+  follow(d);
   if(fest&&Math.random()<d*14)toss(false);
   const life=(a,k)=>a.filter(o=>o.t<k);
   bumpStep(d,dy);falls.forEach(f=>{f.t+=d;f.x+=f.vx*d;f.y+=f.vy*d+dy;f.vy+=120*d});falls=life(falls,1);
