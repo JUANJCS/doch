@@ -80,8 +80,9 @@ body.phr #say{font-size:clamp(24px,7vw,32px);line-height:1.06}
 #qs{font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-weight:400;font-size:clamp(28px,8.8vw,38px);line-height:1.1;white-space:pre}
 #q2{display:inline-block;min-width:1.7em;height:1.1em;vertical-align:bottom;border-bottom:3px solid #ffd24a;color:#ffd24a}#q2.on{min-width:0;border-color:transparent}
 #qen{margin:4px 0 13px;font-size:17px;line-height:1.15;color:#fff}
-#qo{--p:3px;position:relative;height:calc(var(--p)*37);margin:0 -12px}#cv4{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-#qo span{position:absolute;top:calc(var(--p)*2);height:calc(var(--p)*13);display:flex;align-items:center;justify-content:center;padding-bottom:calc(var(--p)*.8);font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-size:calc(var(--p)*11.4);line-height:.8;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);transition:opacity .25s}#qo.s2 span:not(.ok){opacity:.5}
+#qo{--p:3px;position:relative;height:calc(var(--p)*39);margin:0 -12px}#cv4,#cv5{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#qo span.up{transform:translateY(calc(var(--p)*-1))}#qo.s2 span.ok{visibility:hidden}
+#qo span{position:absolute;top:calc(var(--p)*4);height:calc(var(--p)*13);display:flex;align-items:center;justify-content:center;padding-bottom:calc(var(--p)*.8);font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-size:calc(var(--p)*11.4);line-height:.8;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);}#qo.s2 span:not(.ok){opacity:.45}
 #cgo{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px 20px}
 #cgo button{height:62px;padding:4px 6px;border-color:#0b0a12;font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-weight:400;font-size:32px;line-height:.9}#cgo i{display:block;margin-top:4px;font:700 15px/1.1 "Atkinson Hyperlegible",Verdana,sans-serif}#cgo i:empty{display:none}
 #g0{background:#ffd24a;color:#17131f;box-shadow:0 4px 0 #a97a17}#g1{background:#c42f3f;color:#fff;box-shadow:0 4px 0 #741723}
@@ -128,7 +129,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
     <button class="arr" id="cnext" aria-label="Next city"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1z"/></svg></button>
   </div>
   <div id="cpan"><canvas id="cv3" aria-hidden="true"></canvas>
-  <div id="cq" aria-hidden="true"><div id="qs"><span id="q1"></span><span id="q2"></span><span id="q3"></span></div><div id="qen"></div><div id="qo"><canvas id="cv4"></canvas><span></span><span></span><span></span></div></div>
+  <div id="cq" aria-hidden="true"><div id="qs"><span id="q1"></span><span id="q2"></span><span id="q3"></span></div><div id="qen"></div><div id="qo"><canvas id="cv4"></canvas><span></span><span></span><span></span><canvas id="cv5"></canvas></div></div>
   <div id="cgo"><button id="g0">Normal<i></i></button><button id="g1">Expert<i></i></button><div id="cfoot"><span id="cdays" hidden></span><a href="credits.html">Credits</a></div></div></div>
 </div></section>
 <section id="prosit" class="intro" hidden>
@@ -333,25 +334,24 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
   };
   const $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion: reduce)');
   let k = 'W', v = 0, u = 0, T = 1, last = 0, wipe = 0, shown = '', sized = '';
-  /* puertas como las del juego: uno del grupo cruza la correcta y entonces sale la respuesta */
-  const THRU = 3, GATE = [['#1f7fd6', '#124f8c', '#8cd0ff'], ['#8648cf', '#4f2487', '#cba6ff'], ['#cf7a0c', '#824703', '#ffc673']], ROAD = { W: ['#e3c494', '#d2ae7a', '#fff0cc'], K: ['#dcc4bc', '#c6a8a4', '#fff0dc'], B: ['#6a65a4', '#565090', '#a49fe0'], H: ['#8a9ac8', '#7484b4', '#d8e0f4'] };
+  /* como en el juego: uno del grupo pisa el cartel correcto, el cartel salta y sale la respuesta */
+  const THRU = 2.6, GATE = [['#1f7fd6', '#124f8c', '#8cd0ff'], ['#8648cf', '#4f2487', '#cba6ff'], ['#cf7a0c', '#824703', '#ffc673']], ROAD = { W: ['#e3c494', '#d2ae7a', '#fff0cc'], K: ['#dcc4bc', '#c6a8a4', '#fff0dc'], B: ['#6a65a4', '#565090', '#a49fe0'], H: ['#8a9ac8', '#7484b4', '#d8e0f4'] };
   function gates() {
-    const c = $('cv4'); if (!c.clientWidth) return; const px = parseInt(getComputedStyle($('qo')).getPropertyValue('--p')) || 3; fit(c, px); g.clearRect(0, 0, W, H);
+    const c = $('cv4'), top = $('cv5'); if (!c.clientWidth) return; const px = parseInt(getComputedStyle($('qo')).getPropertyValue('--p')) || 3; fit(c, px); g.clearRect(0, 0, W, H);
     const p = PHR[k][v % PHR[k].length], ok = p[4], done = still.matches || u > THRU, lane = Math.min(56, Math.floor((W - 8) / 3)), x0 = Math.round((W - lane * 3) / 2), q = ROAD[k];
-    r(INK, x0 - 3, 17, lane * 3 + 6, H - 17); r(q[2], x0 - 2, 17, lane * 3 + 4, H - 17); r(q[0], x0, 17, lane * 3, H - 17);
-    for (let i = 0; i < 26; i++) r(q[1], x0 + 1 + hash(i, 81) * (lane * 3 - 8), 19 + hash(i, 82) * (H - 21), 3 + hash(i, 83) * 4, 1);
-    for (let i = 0; i < 3; i++) { r('rgba(23,19,31,.34)', x0 + lane * i + 5, 17, lane - 10, 5); r('rgba(23,19,31,.16)', x0 + lane * i + 5, 22, lane - 10, 4); }
-    // recorrido: espera abajo, se coloca delante de su puerta y la cruza
-    const mid = x0 + lane * 1.5, to = x0 + lane * (ok + .5), side = Math.abs(to - mid) > 2, a = Math.max(0, Math.min(1, (u - .9) / .8)), b = Math.max(0, Math.min(1, (u - (side ? 1.7 : 1.3)) / (side ? 1.3 : 1.7))), walk = side && a > 0 && a < 1 || b > 0 && b < 1, foot = H - 1 - (H - 1) * b;
-    for (let i = 0; i < 3; i++) for (const e of [x0 + lane * i + 2, x0 + lane * i + lane - 6]) { r(INK, e, 13, 4, 18); r('#c9a06c', e + 1, 14, 2, 16); }
-    if (!done || still.matches) { g.save(); g.beginPath(); g.rect(0, 9, W, H); g.clip(); who(k, v, still.matches ? to : mid + (to - mid) * a, still.matches ? H - 1 : foot, a > .15 || !side && u > 1.3 || still.matches ? 'back' : 'front', walk ? 1 + Math.floor(T * 7) % 2 : 0); g.restore(); }
+    const mid = x0 + lane * 1.5, to = x0 + lane * (ok + .5), side = Math.abs(to - mid) > 2, a = Math.max(0, Math.min(1, (u - .9) / .7)), b = still.matches ? 1 : Math.max(0, Math.min(1, (u - 1.7) / 1.1)), X = still.matches ? to : mid + (to - mid) * a, on = done ? -1 : Math.max(0, Math.min(2, Math.floor((X - x0) / lane)));
+    r(INK, x0 - 3, 0, lane * 3 + 6, H); r(q[2], x0 - 2, 0, lane * 3 + 4, H); r(q[0], x0, 0, lane * 3, H);
+    for (let i = 0; i < 34; i++) r(q[1], x0 + 1 + hash(i, 81) * (lane * 3 - 8), 1 + hash(i, 82) * (H - 3), 3 + hash(i, 83) * 4, 1);
     [...$('qo').querySelectorAll('span')].forEach((e, i) => {
-      const x = x0 + lane * i, good = done && i === ok, [m, d, l] = good ? ['#23914a', '#0f5c2c', '#8ff0a8'] : GATE[i];
-      g.globalAlpha = 1; r(INK, x + 1, 0, lane - 2, 18); if (good) r('#fff6dc', x + 2, 1, lane - 4, 16); r(m, x + 3, 2, lane - 6, 14); r(l, x + 3, 2, lane - 6, 1); r(d, x + 3, 14, lane - 6, 2);
-      if (done && !good) { r('rgba(23,19,31,.45)', x + 1, 0, lane - 2, 18); }
-      e.style.left = x * c.clientWidth / W + 'px'; e.style.width = lane * c.clientWidth / W + 'px';
+      const x = x0 + lane * i, up = i === on, y = up ? 2 : 3, [m, d, l] = GATE[i];
+      g.globalAlpha = done && i !== ok ? .45 : 1; for (const e of [x + 3, x + lane - 7]) { r(INK, e, 8, 4, 17); r('#c9a06c', e + 1, 9, 2, 15); }
+      if (!done || i !== ok) { r(INK, x + 1, y, lane - 2, 18); if (up) r('#fff6dc', x + 2, y + 1, lane - 4, 16); r(m, x + 3, y + 2, lane - 6, 14); r(l, x + 3, y + 2, lane - 6, 1); r(d, x + 3, y + 14, lane - 6, 2); }
+      g.globalAlpha = 1; e.style.left = x * c.clientWidth / W + 'px'; e.style.width = lane * c.clientWidth / W + 'px'; e.classList.toggle('up', up);
     });
-    if (done && !still.matches) { const z = u - THRU; if (z < .8) for (let i = 0; i < 12; i++) { const n = i / 12 * Math.PI * 2, w = 8 + z * 26; g.globalAlpha = 1 - z / .8; r(['#ffd24a', '#fff6c8', '#8ff0a8'][i % 3], to + Math.cos(n) * w, 20 + Math.sin(n) * w * .6, 2, 2); } g.globalAlpha = 1; }
+    // la persona va por encima del cartel y de su texto
+    fit(top, px); g.clearRect(0, 0, W, H); const z = u - THRU, walk = side && a > 0 && a < 1 || b > 0 && b < 1, hop = done && !still.matches && z < 1.4 ? Math.round(Math.abs(Math.sin(z * 9)) * 2) : 0;
+    who(k, v, X, H - 1 - (H - 22) * b - hop, a > .15 || b > 0 ? 'back' : 'front', walk ? 1 + Math.floor(T * 7) % 2 : 0);
+    if (done && !still.matches && z < .8) { for (let i = 0; i < 14; i++) { const n = i / 14 * Math.PI * 2, w = 7 + z * 26; g.globalAlpha = 1 - z / .8; r([GATE[ok][0], GATE[ok][2], '#fff6c8'][i % 3], to + Math.cos(n) * w, 12 + Math.sin(n) * w * .6, 2, 2); } g.globalAlpha = 1; }
   }
   function phrase() { // primero la frase, luego las opciones, luego la correcta
     const p = PHR[k][v % PHR[k].length], st = still.matches || u > THRU ? 2 : 1, id = k + v + st; if (id === shown) return; shown = id;
