@@ -14,7 +14,7 @@
     const c = document.createElement('canvas'); c.width = c.height = 256; const w = c.getContext('2d'); w.fillStyle = '#fff'; w.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 90; i++) { w.strokeStyle = `rgba(110,60,20,${.03 + hash(i) * .07})`; w.lineWidth = .6 + hash(i, 2) * 2; const x = hash(i, 3) * 256; w.beginPath(); w.moveTo(x, 0); w.bezierCurveTo(x + 8 * (hash(i, 4) - .5), 80, x + 14 * (hash(i, 5) - .5), 170, x, 256); w.stroke(); }
     const grain = new T.CanvasTexture(c); grain.wrapS = grain.wrapT = T.RepeatWrapping; grain.colorSpace = T.SRGBColorSpace;
-    MAT = new T.MeshLambertMaterial({ vertexColors: true }); MATC = MAT.clone(); MATC.fog = false; /* carteles: sin niebla, se leen desde lejos */ GLOW = new T.MeshBasicMaterial({ vertexColors: true });
+    MAT = new T.MeshLambertMaterial({ vertexColors: true }); MATC = MAT.clone(); GLOW = new T.MeshBasicMaterial({ vertexColors: true });
   }
 
   /* ---------- textos: una textura por rótulo, y repintado cuando llega la letra ---------- */
@@ -58,8 +58,10 @@
     }
     kit(id, k, x, y, z, ry = 0, s = 1) { this.put(id, k, x, y, z, ry, s); const c = Math.cos(ry), d = Math.sin(ry); for (const q of k.signs || []) { const t = plate(q); this.plane(t, x + (q.x * c + q.z * d) * s, y + q.y * s, z + (-q.x * d + q.z * c) * s, q.h * s * t.image.width / t.image.height, q.h * s, 0, ry + q.ry, id.startsWith('stand') ? cl((z + 23) / 8) : 1); } }
     man(set, i, x, y, z, ry = 0, s = .72, rz = 0, c, f = 0) { i = ((i % 10) + 10) % 10; const lo = z < (lev > 1 ? 30 : -7) ? 1 : 0; this.put('d' + set + i + f + (lo ? 'l' : ''), doll(set, i, false, f, lo), x, y, z, ry, s, rz || c ? { rz, c } : null); }
-    plane(t, x, y, z, w, h, rx = 0, ry = 0, op = 1, rz = 0) { let m = this.pl[this.np]; if (!m) { m = new T.Mesh(this.pg, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 })); this.pl.push(m); this.s.add(m); } this.np++; m.visible = t.version > 0; m.material.map = t; m.material.opacity = op; m.position.set(x, y, z); m.rotation.set(rx, ry, rz, 'YXZ'); m.scale.set(w, h, 1); }
-    sprite(t, x, y, z, w, h, op = 1, ord = 9) { let m = this.sp[this.ns]; if (!m) { m = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, fog: false })); this.sp.push(m); this.s.add(m); } this.ns++; m.visible = t.version > 0; m.renderOrder = ord + this.ns * .001; m.material.map = t; m.material.opacity = op; m.position.set(x, y, z); m.scale.set(w, h, 1); }
+    // los rótulos salen de la niebla a la vez que el suelo y su cartel, nunca antes
+    seen(x, y, z) { if (!this.veil) return 1; const f = this.s.fog, d = -v3.set(x, y, z).applyMatrix4(cam.matrixWorldInverse).z, u = cl((d - f.near) / (f.far - f.near)); return 1 - u * u * (3 - 2 * u); }
+    plane(t, x, y, z, w, h, rx = 0, ry = 0, op = 1, rz = 0) { op *= this.seen(x, y, z); if (op < .01) return; let m = this.pl[this.np]; if (!m) { m = new T.Mesh(this.pg, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 })); this.pl.push(m); this.s.add(m); } this.np++; m.visible = t.version > 0; m.material.map = t; m.material.opacity = op; m.position.set(x, y, z); m.rotation.set(rx, ry, rz, 'YXZ'); m.scale.set(w, h, 1); }
+    sprite(t, x, y, z, w, h, op = 1, ord = 9) { op *= this.seen(x, y, z); if (op < .01) return; let m = this.sp[this.ns]; if (!m) { m = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, fog: false })); this.sp.push(m); this.s.add(m); } this.ns++; m.visible = t.version > 0; m.renderOrder = ord + this.ns * .001; m.material.map = t; m.material.opacity = op; m.position.set(x, y, z); m.scale.set(w, h, 1); }
     beam(k, x, y, z, rz, rx, c) { if (!this.bm) this.bm = []; let m = this.bm[this.nb = (this.nb || 0)]; if (!m) { m = new T.Mesh(k.glow(), new T.MeshBasicMaterial({ transparent: true, opacity: .1, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false })); this.bm.push(m); this.s.add(m); } this.nb++; m.visible = true; m.material.color.set(c); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); }
     light(o, q = 1) { this.sun.color.lerp(col.set(o.sun), q); this.sun.intensity = lerp(this.sun.intensity, o.si, q); this.hemi.color.lerp(col.set(o.hs), q); this.hemi.groundColor.lerp(col.set(o.hg), q); this.hemi.intensity = lerp(this.hemi.intensity, o.hi, q); this.low.lerp(col.set(o.sky), q); if (this.s.fog) this.s.fog.color.copy(this.low); this.mood = o; if (!this.sky && this.s.background) this.s.background.copy(this.low); }
     // cielo pintado en un lienzo pequeño que hace de fondo: degradado, sol o luna, estrellas y nubes
@@ -106,16 +108,16 @@
   let covK = '', covM = [], covT = 0;
   const GATE = ['#2f80d8', '#8a4fd0', '#e8821e'];
   function cover(q) { // q viene de DochCover: ciudad, frase, segundo de la demo, cuántos se han unido
-    const S = CS; fit(); tick++; flush(99); if (covT++ > 20 || rush) work(q.k, rush ? 1 : 2); if (covK !== q.k) { covK = q.k; dwell = 0; covM.forEach(m => S.s.remove(m)); const c = D.cover(q.k); covM = dress(c, MAT, GLOW); covM.forEach(m => S.s.add(m)); S.light(D.CMOOD[q.k]); }
+    const S = CS; fit(); tick++; flush(99); if (again && (again = false, base = 0, covT = 0), covT++ > 20 || rush) work(q.k, rush ? 1 : 2); if (covK !== q.k) { covK = q.k; dwell = 0; covM.forEach(m => S.s.remove(m)); const c = D.cover(q.k); covM = dress(c, MAT, GLOW); covM.forEach(m => S.s.add(m)); S.light(D.CMOOD[q.k]); }
     const box0 = q.gate, side = q.side; cam.position.set(0, 21.8, 30.1); cam.lookAt(0, 0, -3.4); cam.updateMatrixWorld(true);
     let px, cx, dz = 0; const a = flat(0, 5.7, -4), foot = flat(0, .05, 1.6); for (;; dz += .25) { const b = flat(0, .5, 6.6 + dz), l = flat(4.3, .4, 7 + dz); px = Math.min((side ? side.w : Math.min(VW, 620)) * .5 / l[0], Math.max(60, box0.y - q.top) / (b[1] - a[1]), 1500); cx = side ? side.x + side.w / 2 : VW / 2; if (side || dz > 7 || box0.y - (b[1] - foot[1]) * px < q.text) { lens(px, cx, box0.y - b[1] * px); break; } } // la calle se adelanta hasta que la frase no pisa al grupo
     cam.updateMatrixWorld(true); S.skyDraw(yOf(0, 0, -13)); S.begin(); S.put('slab' + q.k, D.slabK(q.k), 0, 0, dz); for (const f of D.cover(q.k).live || []) f(S, 0, q.still ? 0 : q.T); const t = q.T, set = D.CITY[q.k].set, W = 2.78, u = q.u, sea = q.k === 'K' || q.k === 'H', fl = sea ? .06 : 0;
     const ok = q.p[4], done = q.still || u > 2.6, up = q.still ? 0 : cl((u - 2.9) / 1.4), lane = q.still ? ok : lerp(1, ok, ease(cl((u - .9) / .7))), stp = cl((u - 1.7) / 1.1), walking = u > .9 && u < 1.6 && ok !== 1 || u > 1.7 && u < 2.8 || up > 0 && up < 1;
-    const n = q.n, m = n + ease(up), gap = Math.min(1.12, 7.2 / m), spot = i => (i - (m - 1) / 2) * gap;
-    for (let i = 0; i <= n; i++) { const me = i === n, inn = !me || up >= 1; let x, y = 0, z = .55, ry = 0, rz = 0;
+    const n = q.n, m = n + ease(up), gap = Math.min(1.5, 7.4 / m), big = Math.min(1.36, Math.max(1, gap * 1.08)), spot = i => (i - (m - 1) / 2) * gap;
+    for (let i = 0; i <= n; i++) { const me = i === n, inn = !me || up >= 1; let x, y = 0, z = .55, ry = 0, rz = 0, k = inn ? big : lerp(1, big, ease(up));
       if (inn) { x = spot(i); y = fl + (q.glad ? Math.abs(Math.sin(q.glad * 8 + i * .7)) * .4 : 0); rz = q.glad || q.still ? 0 : Math.sin(t * 2.2 + i * 1.3) * .035; ry = Math.sin(i * 2.3) * .16; }
       else { const gx = (ok - 1) * W; x = (lane - 1) * W; z = lerp(8.1, 6.5, stp) + dz; y = .1; ry = u < .9 ? 0 : PI * cl((u - .8) / .3); if (up > 0) { const e = sea ? ease(up) : up; x = lerp(gx, spot(i), e); z = lerp(6.5 + dz, .55, e); y = lerp(.1, fl, e) + (sea ? Math.sin(up * PI) * 1.5 : 0); ry = up > .86 ? PI * (1 - (up - .86) / .14) : PI; } if (walking && !q.still) { y += Math.abs(Math.sin(t * 10)) * .16; rz = Math.sin(t * 10) * .1; } }
-      S.put('D' + set + i + (me && walking && !q.still ? 1 + (Math.sin(t * 10) > 0) : 0), doll(set, i, true, me && walking && !q.still ? 1 + (Math.sin(t * 10) > 0) : 0), x, y, z, ry, 1, { rz }); }
+      S.put('D' + set + i + (me && walking && !q.still ? 1 + (Math.sin(t * 10) > 0) : 0), doll(set, i, true, me && walking && !q.still ? 1 + (Math.sin(t * 10) > 0) : 0), x, y, z, ry, k, { rz }); }
     for (let i = 0; i < 3; i++) sign(S, (i - 1) * W, 6.3 + dz, W / LW * .92, { text: q.p[3][i], c: GATE[i], up: !done && Math.round(lane) === i, off: done && i !== ok, tilt: -.3, y: .06, post: 1, fall: i === ok ? ease(cl((u - 2.1) / .4)) : 0, gone: done && i === ok });
     if (done && !q.still) burstAt(S, (u - 2.6) / 1.1, (ok - 1) * W, 0, 6.35 + dz, [GATE[ok], '#f7c948', '#fff6e6']);
     if (q.k === 'W') [[-3.9, 6.9, -6, .95], [4.1, 6.2, -6, .85], [9, 8, -7, 1.2], [-9.5, 7.6, -7, 1.2]].forEach(([x, y, z, s], i) => S.put('cloud', A.cloud(), x + (q.still ? 0 : Math.sin(t * .35 + i * 2) * .35), y, z, 0, s));
@@ -130,7 +132,7 @@
   function dress(e, a, b, pl) { // mallas de un sitio: piezas, luces, suelo y rótulos
     const L = (e.parts || [{ g: e.geo }]).map(q => { const m = new T.Mesh(q.g, a); m.castShadow = m.receiveShadow = true; if (q.a !== undefined) m.userData.part = q; if (pl) m.userData.alt = [MAT, a]; return m; }); if (e.glow) { const m = new T.Mesh(e.glow, b); if (pl) m.userData.alt = [GLOW, b]; L.push(m); }
     if (e.tex) { const m = new T.Mesh(memo('flg', () => new T.PlaneGeometry(D.FW, D.PER).rotateX(-PI / 2).translate(0, 0, -D.PER / 2)), e.fm = e.fm || new T.MeshLambertMaterial({ map: e.tex })); if (pl) { m.material = e.fm.clone(); m.material.clippingPlanes = pl; m.userData.alt = [e.fm, m.material]; } m.receiveShadow = true; L.push(m); const w = new T.Mesh(memo('flo', () => new T.PlaneGeometry(140, D.PER).rotateX(-PI / 2).translate(0, -.06, -D.PER / 2)), new T.MeshLambertMaterial({ color: e.edge || '#3a3560', clippingPlanes: pl || [] })); if (pl) w.userData.alt = [e.fo = e.fo || new T.MeshLambertMaterial({ color: e.edge || '#3a3560' }), w.material]; L.push(w); }
-    if (e.floor) { for (const X of [-D.FW, 0, D.FW]) { const m = new T.Mesh(memo('flg', () => new T.PlaneGeometry(D.FW, D.PER).rotateX(-PI / 2).translate(0, 0, -D.PER / 2)), new T.MeshLambertMaterial({ map: X && e.floor.side || e.floor.tex })); m.position.set(X, e.floor.y, e.floor.z); m.receiveShadow = true; L.push(m); } const w = new T.Mesh(memo('flw', () => new T.PlaneGeometry(260, 38).rotateX(-PI / 2)), new T.MeshLambertMaterial({ color: e.edge })); w.position.set(0, e.edgeY || -.02, 6); w.receiveShadow = true; L.push(w); }
+    if (e.floor) { for (const X of innerWidth > 640 ? [-2, -1, 0, 1, 2].map(q => q * D.FW) : [-D.FW, 0, D.FW]) { const m = new T.Mesh(memo('flg', () => new T.PlaneGeometry(D.FW, D.PER).rotateX(-PI / 2).translate(0, 0, -D.PER / 2)), new T.MeshLambertMaterial({ map: X && e.floor.side || e.floor.tex })); m.position.set(X, e.floor.y, e.floor.z); m.receiveShadow = true; L.push(m); } const w = new T.Mesh(memo('flw', () => new T.PlaneGeometry(260, 38).rotateX(-PI / 2)), new T.MeshLambertMaterial({ color: e.edge })); w.position.set(0, e.edgeY || -.02, 6); w.receiveShadow = true; L.push(w); }
     for (const q of e.signs || []) { const t = plate(q), m = new T.Mesh(memo('pg1', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, clippingPlanes: pl || [], polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(q.x, q.y, q.z); m.rotation.y = q.ry; m.scale.set(q.h * t.image.width / t.image.height, q.h, 1); m.userData.z = q.z; L.push(m); } return L;
   }
   // cada sitio se monta una vez y se guarda: al volver a la calle o entrar en un local no hay nada que construir
@@ -284,24 +286,24 @@
   const portrait = (id, kind) => { const c = CK[id], out = kind === 'friend'; return shoot('P' + c + kind, 224, (S, k) => { S.light(D.CMOOD.W); S.s.background = null; S.put('p', doll(...(out ? [D.CITY[c].set, 1] : { W: ['S', 0], K: ['K', 0], B: ['S', 6], H: ['S', 5] }[c]), true), 0, 0, 0, -.25); k.position.set(0, 1.6, 4.4); k.lookAt(0, .98, 0); }); };
 
   /* ---------- arranque y ritmo ---------- */
-  /* Escalones de calidad: 0 y 1 bajan la nitidez; 2 y 3 quitan además las sombras en vivo y simplifican a la gente.
-     Si bajar no sirve, o el móvil está limitado a 30 imágenes por segundo (ahorro de batería), se queda como estaba. */
+  /* Escalones de calidad: el 1 baja la nitidez; 2 y 3 quitan además las sombras en vivo y simplifican a la gente.
+     Primero se mide a cuánto va la pantalla sin dibujar nada (en bajo consumo, un iPhone va a 30): solo se baja si el juego va más lento que eso. */
   const low = () => lev > 1, blobK = () => memo('blob', () => new Kit().add(cyl(.42, .42, .01, 12), '#6a6478'));
-  const PRS = [1.5, 1.25, 1, .8], cap = i => Math.min(PRS[i], devicePixelRatio || 1), day = () => Math.floor(Date.now() / 864e5); let lev = 0, top = 0, frames = 0, tm = 0, min = 9, was = 0, vain = 0, fixed = false;
+  const PRS = [2, 1.5, 1.25, 1], cap = i => Math.min(PRS[i], devicePixelRatio || 1), day = () => Math.floor(Date.now() / 864e5), mid = l => l.sort((a, b) => a - b)[l.length >> 1]; let lev = 0, top = 0, dts = [], idle = null, base = 0, again = false, was = 0, vain = 0, fixed = false;
+  function probe(dt) { if (base || jobs.length || !jobC || covT < 40) return false; if (!idle) { idle = []; return true; } idle.push(dt * 1000); if (idle.length < 14) return true; base = Math.max(8, Math.min(34, mid(idle.slice(3)))); idle = null; dts = []; return false; }
   function pace(dt) {
-    if (fixed || !(dt > 0) || dt > .4) return; frames++; tm += dt; min = Math.min(min, dt); if (frames < 45) return; const ms = tm / frames * 1000, slow = min * 1000; frames = tm = 0; min = 9;
-    if (slow > 28 && slow < 34 && ms < 36) return; // 30 fijas: no es falta de fuerza
-    if (was) { if (ms > was * .92) vain++; else { vain = 0; top = lev; try { localStorage.setItem('ddd-q2', lev + '.' + day()); } catch (e) {} } if (vain >= 2) { lev = top; pr = cap(lev); fixed = true; return; } was = 0; }
-    if (ms > 19.5 && lev < PRS.length - 1) { was = ms; pr = cap(++lev); }
+    if (fixed || !base || jobs.length || !(dt > 0) || dt > .4) { dts = []; return; } dts.push(dt * 1000); if (dts.length < 50) return; const ms = mid(dts); dts = [];
+    if (was) { if (ms > was * .92) vain++; else { vain = 0; top = lev; try { localStorage.setItem('ddd-q3', lev + '.' + day()); } catch (e) {} } if (vain >= 2) { lev = top; pr = cap(lev); fixed = true; return; } was = 0; }
+    if (ms > Math.max(20, base * 1.3) && lev < PRS.length - 1) { was = ms; pr = cap(++lev); }
   }
   function init(cv) {
     try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return false; }
-    try { const [a, b] = (localStorage.getItem('ddd-q2') || '').split('.').map(Number); if (a > 0 && a < 4) lev = top = day() - b < 7 ? a : a - 1; } catch (e) {} pr = cap(lev); R.localClippingEnabled = true; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; materials(); cam = new T.PerspectiveCamera();
-    GS = new Stage(15, 60); GS.skyOn(); GS.s.fog = new T.Fog('#a9dbf5', 30, 41); GS.sun.position.set(-8, 17, 6); GS.sun.target.position.set(0, 0, -5); CS = new Stage(14, 60); CS.skyOn(); CS.s.fog = new T.Fog('#a9dbf5', 41, 53); CS.sun.position.set(-9, 15, 12);
+    try { const [a, b] = (localStorage.getItem('ddd-q3') || '').split('.').map(Number); if (a > 0 && a < 4) lev = top = day() - b < 7 ? a : a - 1; } catch (e) {} pr = cap(lev); R.localClippingEnabled = true; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; materials(); cam = new T.PerspectiveCamera();
+    GS = new Stage(15, 60); GS.skyOn(); GS.s.fog = new T.Fog('#a9dbf5', 34.5, 44); GS.veil = true; GS.sun.position.set(-8, 17, 6); GS.sun.target.position.set(0, 0, -5); CS = new Stage(14, 60); CS.skyOn(); CS.s.fog = new T.Fog('#a9dbf5', 41, 53); CS.sun.position.set(-9, 15, 12);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (api.onlost) api.onlost(); });
     if (document.fonts) Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px "Fredoka"`))).then(() => TEX.forEach(redraw)).catch(() => {});
     return true;
   }
-  const api = window.DochWood = { init, cover, game, rescue, place, portrait, pace, enter(id) { // con la portada fundiéndose encima, se adelanta lo que falte
-    rush = false; const c = CK[id], t = performance.now(); if (jobC !== c) { city(c); plan(c); } while (jobs.length && performance.now() - t < 300) { jobs.shift()(); moodQ = ''; } }, _s: () => GS, ready: k => jobC === k && !jobs.length, rush: v => { rush = v; }, get todo() { return jobs.length; }, get lost() { return lost; }, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, pr, lev }), _lev: i => { lev = i; pr = cap(i); fixed = true; } };
+  const api = window.DochWood = { init, cover, game, rescue, place, portrait, pace, probe, enter(id) { // con la portada fundiéndose encima, se adelanta lo que falte
+    rush = false; if (base) again = true; const c = CK[id], t = performance.now(); if (jobC !== c) { city(c); plan(c); } while (jobs.length && performance.now() - t < 300) { jobs.shift()(); moodQ = ''; } }, _s: () => GS, ready: k => jobC === k && !jobs.length, rush: v => { rush = v; }, get todo() { return jobs.length; }, get lost() { return lost; }, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, pr, lev, base }), _lev: i => { lev = i; pr = cap(i); fixed = true; } };
 })();
