@@ -70,7 +70,7 @@ body.phr #say{font-size:clamp(24px,7vw,32px);line-height:1.06}
 #start{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;background:#17131f;touch-action:pan-y}
 #cover{position:relative;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;overflow:auto}
 #cview{position:relative;flex:1 1 auto;min-height:290px;overflow:hidden}#cv1{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-#cover h1{position:absolute;left:0;right:0;top:6px;margin:0;height:72px}#cv2{display:block;width:100%;height:72px;image-rendering:pixelated}
+#qs,#qen{position:relative;z-index:3}#cv6{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated}#cover h1{position:absolute;left:0;right:0;top:6px;margin:0;height:72px}#cv2{display:block;width:100%;height:72px;image-rendering:pixelated}
 #csub{position:absolute;left:0;right:0;top:79px;margin:0;text-align:center;font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-size:27px;line-height:1;color:#fff8e4;text-shadow:2px 0 #17131f,-2px 0 #17131f,0 2px #17131f,0 -2px #17131f,2px 2px #17131f,-2px 2px #17131f,2px -2px #17131f,-2px -2px #17131f}
 #chead{position:absolute;left:62px;right:62px;top:111px;text-align:center;font-weight:700;line-height:1;text-shadow:3px 0 #17131f,-3px 0 #17131f,0 3px #17131f,0 -3px #17131f,3px 3px #17131f,-3px 3px #17131f,3px -3px #17131f,-3px -3px #17131f}
 #cname{display:block;font-weight:400;font-family:"Jersey 15","Atkinson Hyperlegible",monospace;font-size:46px;line-height:.86}#ctopic{display:block;margin-top:4px;font-size:18px;color:#ffd24a}
@@ -128,6 +128,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
     <button class="arr" id="cprev" aria-label="Previous city"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h1v8h-1v-1h-1v-1h-1v-1h-1v-2h1v-1h1v-1h1z"/></svg></button>
     <button class="arr" id="cnext" aria-label="Next city"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1z"/></svg></button>
   </div>
+  <canvas id="cv6" aria-hidden="true"></canvas>
   <div id="cpan"><canvas id="cv3" aria-hidden="true"></canvas>
   <div id="cq" aria-hidden="true"><div id="qs"><span id="q1"></span><span id="q2"></span><span id="q3"></span></div><div id="qen"></div><div id="qo"><canvas id="cv4"></canvas><span></span><span></span><span></span><canvas id="cv5"></canvas></div></div>
   <div id="cgo"><button id="g0">Normal<i></i></button><button id="g1">Expert<i></i></button><div id="cfoot"><span id="cdays" hidden></span><a href="credits.html">Credits</a></div></div></div>
@@ -307,15 +308,20 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
   const PLACE = { W: munich, K: koeln, B: berlin, H: hamburg };
   const NEED = { W: 74, K: 101, B: 84, H: 86 }, put = (k, C, b, t, top) => PLACE[k](C, b + Math.max(0, Math.min(20, NEED[k] + top - b)), t);
   const water = (y, t, a, c) => { r(a, 0, y, W, H - y); for (let i = 0; i < W * (H - y) / 40; i++) r(c[i % 2], (hash(i, 1) * W + Math.sin(t * 1.4 + i) * 2), y + 1 + hash(i, 2) * (H - y), 4, 1); };
-  const boat = (x, y, c, k, t) => { for (let i = 0; i < 3; i++) who(k, i, x - 13 + i * 13, y - 6 - (Math.floor(t * 4 + i) % 2), 'front', 0); r(INK, x - 24, y - 9, 48, 8); r(INK, x - 20, y - 1, 40, 3); r(c, x - 23, y - 8, 46, 4); r('#fff6e4', x - 21, y - 4, 42, 4); for (let i = 0; i < 6; i++) r(INK, x - 17 + i * 6, y - 3, 2, 2); };
+  /* el grupo: empieza pequeño y cada acierto suma uno; m = tamaño (con decimales mientras hace sitio) */
+  const CREW = { W: [3, 17, 0], K: [1, 11, 0], B: [3, 13, -9], H: [1, 11, 0] }, MAXJ = 3;
+  let joined = 0, full = 0, glad = 0;
+  const spot = (k, i, m, w, h, t) => { const [, gap, off] = CREW[k], sea = k === 'K' || k === 'H'; return [Math.round(w / 2) + off + (i - (m - 1) / 2) * gap + (sea ? Math.round(Math.sin(t * .5) * 7) : 0), sea ? h - 9 : h - 1]; };
+  const crew = (k, t) => { const n = CREW[k][0] + joined + (full >= 1 ? 1 : 0), m = CREW[k][0] + joined + Math.min(1, full); for (let i = 0; i < n; i++) { const [x, y] = spot(k, i, m, W, H, t), hop = glad > 0 ? Math.round(Math.abs(Math.sin(glad * 8 + i * .7)) * 3) : Math.floor(t * 3 + i) % 2; who(k, i, x, y - hop, 'front', 0); if (k === 'W' && i % 2 === 0) { r('#fff', x + 5, y - 12 - hop, 5, 2); r('#ffb52a', x + 5, y - 10 - hop, 5, 5); } } };
+  const boat = (y, c, k, t) => { crew(k, t); const x = spot(k, 0, 1, W, H, t)[0]; r(INK, x - 26, y - 9, 52, 8); r(INK, x - 22, y - 1, 44, 3); r(c, x - 25, y - 8, 50, 4); r('#fff6e4', x - 23, y - 4, 46, 4); for (let i = 0; i < 7; i++) r(INK, x - 19 + i * 6, y - 3, 2, 2); };
 
   /* poster scene: landmark, then people in front */
   function scene(k, t, top) {
     const C = Math.round(W / 2), b = H - 12; put(k, C, b, t, top || 2);
-    if (k === 'W') { r('#4f8a44', 0, b, W, 12); r('#7ab35e', 0, b, W, 2); for (let i = 0; i < 4; i++) { const x = wrap(C - 34 + i * 19 + t * 7, 12), f = 1 + Math.floor(t * 5 + i) % 2; who(k, i, x, H - 1 - (f - 1), 'front', f); if (i % 2 === 0) { r('#fff', x + 5, H - 13, 5, 2); r('#ffb52a', x + 5, H - 11, 5, 5); } } }
-    if (k === 'K') { water(b, t, '#3b6d9c', ['#f2b8b0', '#5f8fbc']); boat(wrap(C + t * 5, 28), H - 3, '#d8242c', k, t); }
-    if (k === 'B') { ubahn(t, b + 1); r('#26213e', 0, b, W, 12); r('#544a7a', 0, b, W, 1); for (let i = 0; i < 5; i++) who(k, i, C - 32 + i * 14, H - 1 - (Math.floor(t * 4 + i) % 2), 'front', 0); const x = C + 41; r(INK, x - 7, H - 25, 16, 25); r('#ff3f8f', x - 6, H - 24, 14, 1); r('#ff3f8f', x - 6, H - 24, 1, 24); r('#ff3f8f', x + 7, H - 24, 1, 24); r(Math.floor(t * 3) % 2 ? '#8a2a6a' : '#5a2a7a', x - 4, H - 21, 10, 21); }
-    if (k === 'H') { water(b, t, '#1d4770', ['#ffb07a', '#3f7fa8']); boat(wrap(C + 6 - t * 5, 28), H - 3, '#1f7a4a', k, t); }
+    if (k === 'W') { r('#4f8a44', 0, b, W, 12); r('#7ab35e', 0, b, W, 2); crew(k, t); }
+    if (k === 'K') { water(b, t, '#3b6d9c', ['#f2b8b0', '#5f8fbc']); boat(H - 3, '#d8242c', k, t); }
+    if (k === 'B') { ubahn(t, b + 1); r('#26213e', 0, b, W, 12); r('#544a7a', 0, b, W, 1); const x = C + 41; r(INK, x - 7, H - 25, 16, 25); r('#ff3f8f', x - 6, H - 24, 14, 1); r('#ff3f8f', x - 6, H - 24, 1, 24); r('#ff3f8f', x + 7, H - 24, 1, 24); r(Math.floor(t * 3) % 2 ? '#8a2a6a' : '#5a2a7a', x - 4, H - 21, 10, 21); crew(k, t); }
+    if (k === 'H') { water(b, t, '#1d4770', ['#ffb07a', '#3f7fa8']); boat(H - 3, '#1f7a4a', k, t); }
   }
   /* DOCH! as chunky pixels */
   const L = { D: ['111110', '111111', '110011', '110011', '110011', '110011', '111111', '111110'], O: ['001100', '011110', '110011', '110011', '110011', '110011', '011110', '001100'], C: ['001111', '011111', '110000', '110000', '110000', '110000', '011111', '001111'], H: ['110011', '110011', '110011', '111111', '111111', '110011', '110011', '110011'], '!': ['11', '11', '11', '11', '11', '00', '11', '11'] };
@@ -335,7 +341,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
   const $ = i => document.getElementById(i), still = matchMedia('(prefers-reduced-motion: reduce)');
   let k = 'W', v = 0, u = 0, T = 1, last = 0, wipe = 0, shown = '', sized = '';
   /* como en el juego: uno del grupo pisa el cartel correcto, el cartel salta y sale la respuesta */
-  const THRU = 2.6, GATE = [['#1f7fd6', '#124f8c', '#8cd0ff'], ['#8648cf', '#4f2487', '#cba6ff'], ['#cf7a0c', '#824703', '#ffc673']], ROAD = { W: ['#e3c494', '#d2ae7a', '#fff0cc'], K: ['#dcc4bc', '#c6a8a4', '#fff0dc'], B: ['#6a65a4', '#565090', '#a49fe0'], H: ['#8a9ac8', '#7484b4', '#d8e0f4'] };
+  const THRU = 2.6, GO = 2.9, LAND = 4.3, END = 6.2, GATE = [['#1f7fd6', '#124f8c', '#8cd0ff'], ['#8648cf', '#4f2487', '#cba6ff'], ['#cf7a0c', '#824703', '#ffc673']], ROAD = { W: ['#e3c494', '#d2ae7a', '#fff0cc'], K: ['#dcc4bc', '#c6a8a4', '#fff0dc'], B: ['#6a65a4', '#565090', '#a49fe0'], H: ['#8a9ac8', '#7484b4', '#d8e0f4'] };
   function gates() {
     const c = $('cv4'), top = $('cv5'); if (!c.clientWidth) return; const px = parseInt(getComputedStyle($('qo')).getPropertyValue('--p')) || 3; fit(c, px); g.clearRect(0, 0, W, H);
     const p = PHR[k][v % PHR[k].length], ok = p[4], done = still.matches || u > THRU, lane = Math.min(56, Math.floor((W - 8) / 3)), x0 = Math.round((W - lane * 3) / 2), q = ROAD[k];
@@ -349,9 +355,18 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
       g.globalAlpha = 1; e.style.left = x * c.clientWidth / W + 'px'; e.style.width = lane * c.clientWidth / W + 'px'; e.classList.toggle('up', up);
     });
     // la persona va por encima del cartel y de su texto
-    fit(top, px); g.clearRect(0, 0, W, H); const z = u - THRU, walk = side && a > 0 && a < 1 || b > 0 && b < 1, hop = done && !still.matches && z < 1.4 ? Math.round(Math.abs(Math.sin(z * 9)) * 2) : 0;
-    who(k, v, X, H - 1 - (H - 22) * b - hop, a > .15 || b > 0 ? 'back' : 'front', walk ? 1 + Math.floor(T * 7) % 2 : 0);
+    fit(top, px); g.clearRect(0, 0, W, H); const z = u - THRU, walk = side && a > 0 && a < 1 || b > 0 && b < 1, hop = done && !still.matches && u < GO ? Math.round(Math.abs(Math.sin(z * 10)) * 2) : 0;
+    const me = CREW[k][0] + joined, Y = H - 1 - (H - 22) * b;
+    if (u < GO || still.matches) who(k, me, X, Y - hop, a > .15 || b > 0 ? 'back' : 'front', walk ? 1 + Math.floor(T * 7) % 2 : 0);
     if (done && !still.matches && z < .8) { for (let i = 0; i < 14; i++) { const n = i / 14 * Math.PI * 2, w = 7 + z * 26; g.globalAlpha = 1 - z / .8; r([GATE[ok][0], GATE[ok][2], '#fff6c8'][i % 3], to + Math.cos(n) * w, 12 + Math.sin(n) * w * .6, 2, 2); } g.globalAlpha = 1; }
+  }
+  function walkUp() { // cruza la portada entera: a pie en München y Berlin, de un salto al barco en Köln y Hamburg
+    const c = $('cv6'), e = (u - GO) / (LAND - GO), moving = !still.matches && e > 0 && e < 1; if (!moving) { if (c.width > 1) c.width = c.height = 1; return; }
+    const cv = $('cv1'), px = Math.round(cv.clientWidth / cv.width), o = $('cover').getBoundingClientRect(), A = cv.getBoundingClientRect(), B = $('cv5').getBoundingClientRect(), n = $('cv5'), lane = Math.min(56, Math.floor((n.width - 8) / 3)), ok = PHR[k][v % PHR[k].length][4];
+    const me = CREW[k][0] + joined, [gx, gy] = spot(k, me, me + 1, cv.width, cv.height, T), s = B.width / n.width, z = A.width / cv.width, sea = k === 'K' || k === 'H', q = sea ? e * e * (3 - 2 * e) : e;
+    const x1 = B.left - o.left + (Math.round((n.width - lane * 3) / 2) + lane * (ok + .5)) * s, y1 = B.top - o.top + 21 * s, x2 = A.left - o.left + gx * z, y2 = A.top - o.top + gy * z;
+    fit(c, px); g.clearRect(0, 0, W, H); const x = (x1 + (x2 - x1) * q) / px, y = (y1 + (y2 - y1) * q) / px - (sea ? Math.sin(e * Math.PI) * 26 : 0);
+    who(k, me, x, y, e > .9 ? 'front' : 'back', sea ? 1 : 1 + Math.floor(T * 8) % 2);
   }
   function phrase() { // primero la frase, luego las opciones, luego la correcta
     const p = PHR[k][v % PHR[k].length], st = still.matches || u > THRU ? 2 : 1, id = k + v + st; if (id === shown) return; shown = id;
@@ -364,7 +379,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
     const c = $('cv1'), n = $('cv2'); if (!c.clientWidth) return; const head = $('chead').offsetTop + $('chead').offsetHeight;
     let px = 4; while (px > 2 && (c.clientWidth / px < 116 || c.clientHeight / px + 8 < 89 + head / px)) px--;
     fit(c, px); scene(k, T, Math.ceil(head / px) + 2); if (wipe > 0) for (let x = 0; x < W; x += 12) r(INK, x, 0, Math.ceil(12 * wipe / .3), H);
-    ground(px); gates(); fit(n, 2); g.clearRect(0, 0, W, H); title(T);
+    ground(px); gates(); walkUp(); fit(n, 2); g.clearRect(0, 0, W, H); title(T);
   }
   const BASE = { W: ['#4f8a44', '#437a3c', '#376a34', '#2c5a2c'], K: ['#3b6d9c', '#316090', '#285382', '#214872'], B: ['#26213e', '#2a2445', '#2a2445', '#2a2445'], H: ['#1d4770', '#1a4068', '#183a60', '#163458'] };
   function ground(px) { // el suelo o el agua de la ciudad sigue por debajo de la frase y los botones
@@ -379,8 +394,8 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
   }
   const t0 = () => T;
   window.DochCover = {
-    show(c, still0) { if (c !== k && !still.matches && !still0) wipe = .3; if (c !== k || still0) { k = c; v = 0; u = 0; } shown = sized = ''; phrase(); paint(); },
-    tick() { const n = performance.now(), d = Math.min(.1, (n - last) / 1000); last = n; T += d; u += d; wipe = Math.max(0, wipe - d); if (u > 5.8) { u = 0; v++; } phrase(); paint(); },
+    show(c, still0) { if (c !== k && !still.matches && !still0) wipe = .3; if (c !== k || still0) { k = c; v = 0; u = 0; joined = 0; full = glad = 0; } shown = sized = ''; phrase(); paint(); },
+    tick() { const n = performance.now(), d = Math.min(.1, (n - last) / 1000); last = n; T += d; u += d; wipe = Math.max(0, wipe - d); if (u > END) { u = 0; v++; full = glad = 0; if (++joined > MAXJ - 1) { joined = 0; wipe = .3; } } full = still.matches ? 0 : Math.max(0, Math.min(1, (u - GO) / (LAND - GO))); glad = !still.matches && u > LAND && u < LAND + 1.2 ? u - LAND : 0; phrase(); paint(); },
     still() { shown = sized = ''; phrase(); paint(); }
   };
   if (document.fonts) document.fonts.ready.then(() => { shown = sized = ''; if ($('qs') && $('qs').clientWidth) phrase(); });
