@@ -217,7 +217,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 /* Dos aspectos, un solo juego: 'pixel' (el de siempre) y '3d' (volumen). Las reglas, las palabras y los récords son los mismos.
    DEFAULT es el que ve quien entra por primera vez; ?look=3d o ?look=pixel en el enlace lo fija. */
 window.DochLook = (() => {
-  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '9', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'];
+  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '10', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'];
   const L = { on: false, busy: false }; let want = DEFAULT, loaded = false;
   try { want = localStorage.getItem('ddd-look') || DEFAULT; } catch (e) {}
   const url = new URLSearchParams(location.search).get('look'); if (url === '3d' || url === 'pixel') want = url;
@@ -2291,8 +2291,8 @@ function step(d){
   if(jolt>0){jolt-=d;flow=Math.min(flow,.25)}flow+=(1-flow)*Math.min(1,d*5);
   t+=d;const ay=AY();let v=S==='idle'?34:S==='go'?SPEED():0;
   if(dead&&S==='go'){dead+=d;v*=Math.max(0,1-dead);if(!bye){bye=1;outside=!objs.some(o=>o.k==='tent'&&o.on&&!o.done)&&zoneAt()<0;const e=$('say');e.className='';e.style.color='#fff';e.textContent=outside?T.txt.out:T.txt.lost;sayT=sayMax=3;sayY=AY()-70}if(dead>2)finish()}
-  const pk=objs.find(o=>o.k==='perk'&&!o.done),top=4,slow=S==='go'&&pk&&pk.y>top&&pk.y<ay-118;
-  ease+=((slow?(ay-118-top)/5/SPEED():1)-ease)*Math.min(1,d*6);v*=S==='go'?ease*flow:1;let dy=v*d;
+  const pk=objs.find(o=>o.k==='perk'&&!o.done),top=4,door=pk&&objs.find(o=>o.k==='tent'&&o.done),read=pk&&(!door||door.y>ay+3),slow=S==='go'&&pk&&pk.y>top&&pk.y<ay-(read?64:118); // se cruza la puerta a paso normal y, ya con las cartas a la vista, hay unos 5 segundos para leerlas y elegir
+  ease+=((slow?(read?Math.min(1,17/SPEED()):(ay-118-top)/5/SPEED()):1)-ease)*Math.min(1,d*6);v*=S==='go'?ease*flow:1;let dy=v*d;
   // cola de la carpa: tu grupo empuja y la calle avanza al ritmo al que entra la gente
   const tent=S==='go'&&!dead&&objs.find(o=>o.k==='tent'&&!o.done);pushing=false;
   if(tent){const tail=()=>tent.y+16+QL*tent.hp/tent.max;
