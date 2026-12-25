@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
    Se decide aquí, antes de pintar nada: ?look=3d o ?look=pixel en el enlace manda, luego lo último elegido y, si no hay nada, 3D. */
 (() => {
   let v = '3d'; try { v = localStorage.getItem('ddd-look2') || v; } catch (e) {} const q = new URLSearchParams(location.search).get('look'); if (q === '3d' || q === 'pixel') v = q;
-  const W = window.DochWant = { v, V: '17', files: ['three.min', 'wood-kit', 'wood-people', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
+  const W = window.DochWant = { v, V: '18', files: ['three.min', 'wood-kit', 'wood-people', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
   for (const f of W.files) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'js/' + f + '.js?v=' + W.V; document.head.append(l); }
 })();
 </script>
@@ -250,7 +250,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 </section>
 <button id="pb" aria-label="Pause" hidden><i></i><i></i></button><div id="cd" aria-hidden="true" hidden></div>
 <section id="pause" class="panel" role="dialog" aria-modal="true" aria-label="Pause" hidden>
-  <div id="p1"><h1>Paused</h1><p id="pw"></p><button id="pc1">Continue</button><button id="pe">End game</button></div>
+  <div id="p1"><h1>Paused</h1><p id="plv"></p><button id="pc1">Continue</button><button id="pe">End game</button></div>
   <div id="p2" hidden><h1>End this game?</h1><p>You’ll see what you missed, and your record still counts.</p><button id="pk">Keep playing</button><button id="py">End game</button></div>
 </section>
 <section id="end" class="panel" hidden>
@@ -284,6 +284,7 @@ window.DochLook = (() => {
       if (me !== turn) return; DochWood.rush(false); L.busy = false; if (save) keep(v); face(); hold(false);
     } catch (e) { if (me === turn) { files = null; retro('3D doesn\u2019t work here, so this is the retro look.'); } }
   };
+  L.fail = () => retro('3D stopped, so this is the retro look.');
   L.start = () => { face(); $('lk').onclick = () => L.set(L.on ? 'pixel' : '3d', true); $('lskip').onclick = () => retro(''); if (W.v === '3d') L.set('3d'); };
   return L;
 })();
@@ -4655,11 +4656,13 @@ Object.assign(SKIN_BERLIN.street,{side:'#2f2a58',road:'#3a3568',stone:['#6a65a4'
 Object.assign(SKIN_HAMBURG.street,{side:'#3a4a7a',road:'#46568a',stone:['#8a9ac8','#8090c0','#94a4d0','#7888b8','#8696c4'],curb:'#d8e0f4',curb2:'#2f3f6e'});
 Object.assign(SKIN_WIESN.ui,{d:'#234a25'});Object.assign(SKIN_KOELN.ui,{d:'#4a2f6a'});Object.assign(SKIN_BERLIN.ui,{d:'#1f1a40'});Object.assign(SKIN_HAMBURG.ui,{d:'#163458'});
 let last=performance.now(),paused=false,ended=false,wait3=0;
-function loop(now){if(paused){last=now;requestAnimationFrame(loop);return}if(wait3>0){wait3-=Math.min(.1,(now-last)/1000);last=now;const n=Math.ceil(wait3);$('cd').textContent=n>0?n:'';$('cd').hidden=!(n>0);draw();requestAnimationFrame(loop);return}
-  if(S==='menu'){if(DochLook.on&&!document.hidden){if(!REP.matches||now-mlast>200){mlast=now;if(!DochWood.probe((now-last)/1000)){DochCover.tick();DochWood.cover(DochCover.state());DochWood.pace((now-last)/1000)}}last=now;requestAnimationFrame(loop);return}if(!REP.matches&&now-mlast>42&&!document.hidden){mlast=now;DochCover.tick()}last=now;requestAnimationFrame(loop);return}const d=Math.min(.04,(now-last)/1000);if(DochLook.on&&S!=='end')DochWood.pace((now-last)/1000);const e=now-last,j=performance.now();last=now;step(d);draw(d);if(PERF)perf(e,performance.now()-j);requestAnimationFrame(loop)}
+let faults=0;
+function loop(now){requestAnimationFrame(loop);if(DochLook.on&&DochWood.skip(now))return;try{frame(now);if(faults)faults=Math.max(0,faults-.02)}catch(e){last=now;console.error(e);if(++faults>8&&DochLook.on){faults=0;DochLook.fail()}}}
+function frame(now){if(paused){last=now;return}if(wait3>0){wait3-=Math.min(.1,(now-last)/1000);last=now;const n=Math.ceil(wait3);$('cd').textContent=n>0?n:'';$('cd').hidden=!(n>0);draw();return}
+  if(S==='menu'){if(DochLook.on&&!document.hidden){if(!REP.matches||now-mlast>200){mlast=now;if(!DochWood.probe((now-last)/1000)){DochCover.tick();DochWood.cover(DochCover.state());DochWood.pace((now-last)/1000)}}last=now;return}if(!REP.matches&&now-mlast>42&&!document.hidden){mlast=now;DochCover.tick()}last=now;return}const d=Math.min(.04,(now-last)/1000);if(DochLook.on&&S!=='end')DochWood.pace((now-last)/1000);const e=now-last,j=performance.now();last=now;step(d);draw(d);if(PERF)perf(e,performance.now()-j)}
 /* ?perf en el enlace: medidor para probar en móviles. long = fotogramas de más de 25 ms; code = los que se fueron en el código del juego */
 const PERF=new URLSearchParams(location.search).has('perf');let pf=[],pn={n:0,long:0,code:0,worst:0},pj=0;
-function perf(e,j){if(e>400)return;pf.push([e,j]);pn.n++;if(e>25){pn.long++;if(pj>12)pn.code++;pn.worst=Math.max(pn.worst,e)}pj=j;if(pf.length<30)return;let b=$('perf');if(!b){b=document.createElement('pre');b.id='perf';b.style.cssText='position:fixed;z-index:9;left:6px;bottom:calc(6px + env(safe-area-inset-bottom));margin:0;padding:6px 8px;background:#000c;color:#fff;font:12px/1.35 ui-monospace,monospace;pointer-events:none';document.body.append(b)}const s=(i)=>pf.reduce((a,q)=>a+q[i],0)/pf.length,i=DochLook.on?DochWood.info():null;b.textContent=`${Math.round(1e3/s(0))} fps  code ${s(1).toFixed(1)} ms\nlong ${pn.long}/${pn.n}  by code ${pn.code}\nworst ${Math.round(pn.worst)} ms`+(i?`\nq${i.lev} x${i.pr} of ${devicePixelRatio}  screen ${Math.round(1e3/i.base)}  ${i.calls} draws`:'');pf=[]}
+function perf(e,j){if(e>400)return;pf.push([e,j]);pn.n++;if(e>25){pn.long++;if(pj>12)pn.code++;pn.worst=Math.max(pn.worst,e)}pj=j;if(pf.length<30)return;let b=$('perf');if(!b){b=document.createElement('pre');b.id='perf';b.style.cssText='position:fixed;z-index:9;left:6px;bottom:calc(6px + env(safe-area-inset-bottom));margin:0;padding:6px 8px;background:#000c;color:#fff;font:12px/1.35 ui-monospace,monospace;pointer-events:none';document.body.append(b)}const s=(i)=>pf.reduce((a,q)=>a+q[i],0)/pf.length,i=DochLook.on?DochWood.info():null;b.textContent=`${Math.round(1e3/s(0))} fps  code ${s(1).toFixed(1)} ms\nlong ${pn.long}/${pn.n}  by code ${pn.code}\nworst ${Math.round(pn.worst)} ms`+(i?`\n${i.light?'light':'full'} gpu ${i.gpu.toFixed(1)}  q${i.lev} x${i.pr} of ${devicePixelRatio}  screen ${Math.round(1e3/i.base)}  ${i.calls} draws`:'');pf=[]}
 
 addEventListener('resize',()=>{const r=(tx-L)/BW;size();if(S==='prosit')stage();if(S!=='menu')rows();tx=ax=L+r*BW;if(DochLook.on&&S!=='menu')draw()});
 
@@ -4763,7 +4766,7 @@ $('again').onclick=begin;$('swap').onclick=menu;
 /* ---------- Pausa ---------- */
 const canPause=()=>S==='go'&&!dead||S==='prosit';
 function ask2(on){$('p1').hidden=on;$('p2').hidden=!on;(on?$('pk'):$('pc1')).focus({preventScroll:true})}
-function pause(){if(paused||!canPause())return;paused=true;wait3=0;$('cd').hidden=true;drag=null;$('pw').textContent='Level '+(forts+1)+(T.trio&&trio?' \u00b7 '+trio.join(', '):'');$('pause').hidden=false;$('pb').hidden=true;ask2(false)}
+function pause(){if(paused||!canPause())return;paused=true;wait3=0;$('cd').hidden=true;drag=null;$('plv').textContent='Level '+(forts+1)+(T.trio&&trio?' \u00b7 '+trio.join(', '):'');$('pause').hidden=false;$('pb').hidden=true;ask2(false)}
 function resume(){if(!paused)return;paused=false;$('pause').hidden=true;$('pb').hidden=false;wait3=S==='go'?3:0;document.activeElement.blur()}
 $('pb').onclick=pause;$('pc1').onclick=$('pk').onclick=resume;$('pe').onclick=()=>ask2(true);
 $('py').onclick=()=>{paused=false;ended=true;$('pause').hidden=true;$('cd').hidden=true;hold=null;falls=[];finish()};

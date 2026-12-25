@@ -286,7 +286,7 @@
   const SHOT = new Map();
   function shoot(key, n, fill) {
     if (SHOT.has(key)) return SHOT.get(key); const S = new Stage(9, 40), rt = new T.WebGLRenderTarget(n, n, { samples: 4 }); let u = ''; S.sun.position.set(-6, 11, 9); const kam = new T.PerspectiveCamera(30, 1, .5, 80);
-    try { S.begin(); fill(S, kam); S.end(); R.setClearColor(0, 0); R.setRenderTarget(rt); R.render(S.s, kam); const px = new Uint8Array(n * n * 4); R.readRenderTargetPixels(rt, 0, 0, n, n, px); R.setRenderTarget(null); const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n), lut = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = ((n - 1 - y) * n + x) * 4, j = (y * n + x) * 4; d.data[j] = lut[px[i]]; d.data[j + 1] = lut[px[i + 1]]; d.data[j + 2] = lut[px[i + 2]]; d.data[j + 3] = px[i + 3]; } g.putImageData(d, 0, 0); u = c.toDataURL(); } catch (e) { R.setRenderTarget(null); }
+    try { S.begin(); fill(S, kam); S.end(); R.setClearColor(0, 0); R.shadowMap.needsUpdate = true; R.setRenderTarget(rt); R.render(S.s, kam); const px = new Uint8Array(n * n * 4); R.readRenderTargetPixels(rt, 0, 0, n, n, px); R.setRenderTarget(null); const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n), lut = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = ((n - 1 - y) * n + x) * 4, j = (y * n + x) * 4; d.data[j] = lut[px[i]]; d.data[j + 1] = lut[px[i + 1]]; d.data[j + 2] = lut[px[i + 2]]; d.data[j + 3] = px[i + 3]; } g.putImageData(d, 0, 0); u = c.toDataURL(); } catch (e) { R.setRenderTarget(null); }
     rt.dispose(); for (const e of S.in.values()) e.m.forEach(m => { m.dispose(); }); SHOT.set(key, u); return u;
   }
   const nameOn = (S, f, name, z = 0) => S.plane(label(name, f.s.c, f.s.c === '#ffffff' || f.s.c[1] === 'f' ? 'rgba(30,14,10,.5)' : 'rgba(255,255,255,.35)', 640, 112, 84), 0, f.s.y, z + f.s.z, f.s.w, f.s.w * 112 / 640);
@@ -307,29 +307,41 @@
   }
 
   /* ---------- arranque y ritmo ---------- */
-  /* Escalones de calidad: 0, 1 y 2 solo bajan la nitidez y las sombras se quedan; el 3, último recurso, cambia las sombras por manchas.
-     Primero se mide a cuánto va la pantalla sin dibujar nada (en bajo consumo, un iPhone va a 30): solo se baja si el juego va más lento que eso. */
-  const low = () => lev > 2, shade = S => { S.sun.castShadow = !low(); }, // sin luz que dé sombra, ni se calculan ni se consultan
+  /* Calidad. Al cargar se pesa la gráfica con una escena como las del juego: si va justa, todo se construye en ligero (LT), con menos caras.
+     Jugando, los escalones 0, 1 y 2 solo bajan la nitidez; el 3 fija 30 imágenes por segundo, que se ven mejor que 45 a saltos; el 4, último recurso, cambia las sombras por manchas. */
+  const PRS = [1.5, 1.25, 1, 1, .85], cap = i => Math.min(PRS[i], devicePixelRatio || 1), day = () => Math.floor(Date.now() / 864e5), mid = l => l.sort((a, b) => a - b)[l.length >> 1];
+  let lev = 0, dts = [], idle = null, base = 0, again = false, fixed = false, LT = false, bad = 0, gpu = 0, shown = 0, lastS = null;
+  const low = () => lev > 3, half = () => lev > 2,
+    // sin luz que dé sombra, ni se calculan ni se consultan. En ligero, las sombras se rehacen un fotograma sí y otro no
+    shade = S => { S.sun.castShadow = !low(); const each = !LT || half(); R.shadowMap.autoUpdate = each; if (!each && (tick & 1 || S !== lastS)) R.shadowMap.needsUpdate = true; lastS = S; },
     blobK = () => memo('blob', () => new Kit().add(cyl(.42, .42, .01, 12), '#6a6478'));
-  const PRS = [1.5, 1.25, 1, 1], cap = i => Math.min(PRS[i], devicePixelRatio || 1), day = () => Math.floor(Date.now() / 864e5), mid = l => l.sort((a, b) => a - b)[l.length >> 1]; let lev = 0, top = 0, dts = [], idle = null, base = 0, again = false, was = 0, fixed = false;
-  function probe(dt) { if (base || jobs.length || !jobC || covT < 40) return false; if (!idle) { idle = []; return true; } idle.push(dt * 1000); if (idle.length < 14) return true; base = Math.max(8, Math.min(34, mid(idle.slice(3)))); idle = null; dts = []; return false; }
+  // fotogramas que se dejan pasar: a 30 por segundo, o a 60 en pantallas de 120
+  const skip = now => { const gap = half() ? 28 : base && base < 10 ? 13 : 0; if (gap && now - shown < gap && now > shown) return true; shown = now; return false; };
+  function weigh() { // milisegundos por fotograma con unos 390 000 triángulos, sombras incluidas
+    const S = new Stage(15, 60), px = new Uint8Array(4), gl = R.getContext(), g = new T.SphereGeometry(1, 40, 30), k = new Kit().add(g, '#d9a566'); let best = 1e9; const t0 = performance.now();
+    S.sun.position.set(-8, 17, 6); cam.position.set(0, 9.6, 14.2); cam.lookAt(0, 0, -5.6); cam.updateMatrixWorld(true); lens(VH * .9, VW / 2, VH / 2);
+    const draw = n => { const t = performance.now(); for (let i = 0; i < n; i++) { S.begin(); for (let q = 0; q < 84; q++) S.put('w', k, (q % 7 - 3) * 1.7, 0, 5 - (q / 7 | 0) * 1.9, 0, 1.1); S.end(); R.render(S.s, cam); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t) / n; };
+    draw(1); do best = Math.min(best, draw(best > 40 && best < 1e9 ? 1 : 3)); while (best > 5 && performance.now() - t0 < 420);
+    for (const e of S.in.values()) for (const m of e.m) { m.geometry.dispose(); m.dispose(); } g.dispose(); if (S.sun.shadow.map) S.sun.shadow.map.dispose(); return best;
+  }
+  function probe(dt) { if (base || jobs.length || !jobC || covT < 40) return false; if (!idle) { idle = []; return true; } idle.push(dt * 1000); if (idle.length < 14) return true; base = Math.max(6, Math.min(34, mid(idle.slice(3)))); idle = null; dts = []; return false; }
+  const keepQ = () => { try { localStorage.setItem('ddd-q5', lev + '.' + day()); } catch (e) {} };
   function pace(dt) {
     if (fixed || jobs.length || !(dt > 0) || dt > .4) { dts = []; return; } dts.push(dt * 1000); if (dts.length < 50) return;
-    // si se entra a jugar antes de medir la pantalla, se supone una de 60; si no era eso, bajar no sirve y se vuelve arriba
-    // tirones: que uno de cada cuatro fotogramas llegue tarde ya cuenta, aunque la mayoría vaya bien. Los tres peores no cuentan
-    const l = dts.sort((a, b) => a - b).slice(0, 47), ms = l.reduce((a, b) => a + b) / 47, late = Math.max(20, (base || 17) * 1.3), slow = l[37] > late, last = lev === PRS.length - 1; dts = [];
-    if (was && (ms < was * .92 || !slow)) { was = 0; top = lev; try { localStorage.setItem('ddd-q4', lev + '.' + day()); } catch (e) {} }
-    else if (was && last) { lev = top; pr = cap(lev); fixed = true; return; } // bajar no ha servido: se queda lo bonito
-    if (slow && !last) { was = was || ms; pr = cap(++lev); }
+    // que uno de cada cuatro fotogramas llegue tarde ya cuenta como tirones, aunque la mayoría vaya bien. Los tres peores no cuentan. Nunca se vuelve a subir en la misma visita
+    const l = dts.sort((a, b) => a - b).slice(0, 47), slow = l[37] > (half() ? 43 : Math.max(20, (base || 17) * 1.3)); dts = [];
+    bad = slow ? bad + 1 : 0; if (lev < 4 && bad > (lev > 1 ? 1 : 0)) { bad = 0; pr = cap(++lev); keepQ(); }
   }
   function init(cv) {
     try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return false; }
-    try { const [a, b] = (localStorage.getItem('ddd-q4') || '').split('.').map(Number); if (a > 0 && a < 4) lev = top = day() - b < 7 ? a : a - 1; } catch (e) {} pr = cap(lev); R.localClippingEnabled = true; R.shadowMap.enabled = true; R.info.autoReset = false; R.shadowMap.type = T.PCFShadowMap; materials(); cam = new T.PerspectiveCamera();
-    GS = new Stage(15, 60); GS.skyOn(); GS.s.fog = new T.Fog('#a9dbf5', 34.5, 44); GS.veil = true; GS.sun.position.set(-8, 17, 6); GS.sun.target.position.set(0, 0, -5); CS = new Stage(14, 60); CS.skyOn(); CS.s.fog = new T.Fog('#a9dbf5', 41, 53); CS.sun.position.set(-9, 15, 12);
+     R.localClippingEnabled = true; R.shadowMap.enabled = true; R.info.autoReset = false; R.shadowMap.type = T.PCFShadowMap; materials(); cam = new T.PerspectiveCamera();
+    { let was = 0; try { const [a, b] = (localStorage.getItem('ddd-q5') || '').split('.').map(Number); if (a > 0 && a < 5) was = day() - b < 7 ? a : a - 1; } catch (e) {}
+      const q = new URLSearchParams(location.search).get('q'); pr = cap(0); fit(); if (!q) gpu = weigh(); LT = q ? q === 'light' : gpu > 10 || was > 2; lev = Math.max(was, LT ? 1 : 0, gpu > 32 ? 3 : gpu > 18 ? 2 : 0); pr = cap(lev); window.DochKit.light(LT); }
+    GS = new Stage(15, 60); if (LT) GS.sun.shadow.mapSize.set(768, 768); GS.skyOn(); GS.s.fog = new T.Fog('#a9dbf5', 34.5, 44); GS.veil = true; GS.sun.position.set(-8, 17, 6); GS.sun.target.position.set(0, 0, -5); CS = new Stage(14, 60); CS.skyOn(); CS.s.fog = new T.Fog('#a9dbf5', 41, 53); CS.sun.position.set(-9, 15, 12);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (api.onlost) api.onlost(); });
     if (document.fonts) Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px "Fredoka"`))).then(() => TEX.forEach(redraw)).catch(() => {});
     return true;
   }
-  const api = window.DochWood = { init, cover, game, rescue, place, finale, pace, probe, enter(id) { // con la portada fundiéndose encima, se adelanta lo que falte
-    rush = false; if (base) again = true; const c = CK[id], t = performance.now(); if (jobC !== c) { city(c); plan(c); } while (jobs.length && performance.now() - t < 300) { jobs.shift()(); moodQ = ''; } }, _s: () => GS, ready: k => jobC === k && !jobs.length, rush: v => { rush = v; }, get todo() { return jobs.length; }, get lost() { return lost; }, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, pr, lev, base }), _lev: i => { lev = i; pr = cap(i); fixed = true; } };
+  const api = window.DochWood = { init, cover, game, rescue, place, finale, pace, probe, skip, enter(id) { // con la portada fundiéndose encima, se adelanta lo que falte
+    rush = false; if (base) again = true; const c = CK[id], t = performance.now(); if (jobC !== c) { city(c); plan(c); } while (jobs.length && performance.now() - t < 300) { jobs.shift()(); moodQ = ''; } }, _s: () => GS, ready: k => jobC === k && !jobs.length, rush: v => { rush = v; }, get todo() { return jobs.length; }, get lost() { return lost; }, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, pr, lev, base, light: LT, gpu }), _lev: i => { lev = i; pr = cap(i); fixed = true; } };
 })();

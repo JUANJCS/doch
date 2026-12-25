@@ -4,7 +4,7 @@
 (function () {
   const { T, Kit, cyl, sph, box, tor, rb, PI, HAT0: H0, ITEM, INK, WH, S1 } = window.DochKit, sin = Math.sin, cos = Math.cos, exp = Math.exp, abs = Math.abs, max = Math.max, min = Math.min, mixn = (a, b, t) => a + (b - a) * t, cl = v => max(0, min(1, v)), sm = v => (v = cl(v)) * v * (3 - 2 * v);
   const mix = (a, b, t) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString();
-  let lv = 0, tight = false; const q = (a, b, c) => lv === 0 ? a : lv === 1 ? b : c;
+  let lv = 0, tight = false, few = 0; const q = (a, b, c) => lv === 0 ? a : lv === 1 ? b : few && c > 3 ? Math.max(3, Math.round(c * few)) : c; // few: en la versión ligera, aún menos caras para la gente
 
   /* ---------- superficies ---------- */
   // malla suave de f(u, v); u da la vuelta si wrap. Con col, cada punto lleva su color
@@ -110,7 +110,7 @@
 
   /* ---------- persona. f: 0 parada, 1 y 2 pasos. Medidas: cadera .5, hombro 1, cabeza 1.36 ---------- */
   function person(P, level, f) {
-    lv = level; const b = new Kit(), sk = P.s || S1, w = P.w || 1, bel = P.belly || 0, hh = P.h || 0, LEG = .46 + hh * .5, SH = 1 + hh, st = f === 1 ? .17 : f === 2 ? -.17 : 0, R = .265 * w, fem = P.g === 'skirt' || P.g === 'gown', hat = P.hat || [], n = q(22, 10, 8); hx = P.hx || 1; hy = P.hy || 1; Y = 1.355 + hh;
+    lv = level; few = window.DochKit.few || 0; const b = new Kit(), sk = P.s || S1, w = P.w || 1, bel = P.belly || 0, hh = P.h || 0, LEG = .46 + hh * .5, SH = 1 + hh, st = f === 1 ? .17 : f === 2 ? -.17 : 0, R = .265 * w, fem = P.g === 'skirt' || P.g === 'gown', hat = P.hat || [], n = q(22, 10, 8); hx = P.hx || 1; hy = P.hy || 1; Y = 1.355 + hh;
     const top = P.top, hipc = P.legs2 || P.legs || top, B0 = P.coat ? .28 : LEG + .02, BR = fem ? R * .92 : R;
     // el cuerpo a cada altura: medio ancho, fondo por delante y por detrás. Los hombros caen hasta el cuello
     const prof = y => { const u = cl((y - B0) / (SH + .03 - B0)), t = cl((u - .6) / .4), g = 1 - .66 * t ** 2.9, k = sin(PI * u ** .85); if (P.coat) { const r = mixn(.38 * w, R * .98, sm(u * 1.5)); return [r * g * 1.03, r * g * .98, r * g * .95]; } const waist = fem ? 1 - .13 * exp(-(((u - .3) / .2) ** 2)) : 1, bust = fem ? .07 * exp(-(((u - .58) / .16) ** 2)) : 0; return [BR * ((fem ? .98 : .98 + .07 * exp(-(((u - .62) / .25) ** 2))) + (bel * .75 + .05) * k) * g * waist, BR * (.9 + (bel * 1.15 + .06) * k + bust) * g * waist, BR * (.88 + (bel * .3 + .03) * k) * g * waist]; };

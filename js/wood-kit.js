@@ -2,13 +2,14 @@
 (function () {
   const T = window.THREE, PI = Math.PI, hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s); };
   const cache = new Map(), memo = (k, f) => { let g = cache.get(k); if (!g) cache.set(k, g = f()); return g; };
-  let LQ = 0; const qs = (n, lo) => LQ < 0 ? Math.round(n * 1.4) : LQ ? Math.max(lo, Math.round(n * (LQ > .5 ? .55 : .7))) : n; // menos lados para quien está lejos
+  let LQ = 0, LT = false; // LT: versión ligera, la misma escena con menos caras; se decide al cargar, antes de construir nada
+  const qs = (n, lo) => { const q = LQ < 0 ? (LT ? n : Math.round(n * 1.4)) : LQ ? Math.max(lo, Math.round(n * (LQ > .5 ? .55 : .7))) : n; return LT && !LQ && q > 6 ? Math.max(6, Math.round(q * .62)) : q; }; // menos lados para quien está lejos
   const cyl = (a, b, h, s0 = 14, o = false, t0 = 0, t1 = PI * 2, s = qs(s0, 4)) => memo('c' + [a, b, h, s, o, t0, t1], () => new T.CylinderGeometry(a, b, h, s, 1, o, t0, t1));
   const sph = (r, a = 12, b = 8, ...k) => { a = qs(a, 5); b = qs(b, 3); return memo('s' + [r, a, b, k], () => new T.SphereGeometry(r, a, b, ...k)); };
   const box = (a, b, c) => memo('b' + [a, b, c], () => new T.BoxGeometry(a, b, c));
   const tor = (r, q, a0 = 6, b0 = 24, arc = PI * 2, a = qs(a0, 3), b = qs(b0, 5)) => memo('t' + [r, q, a, b, arc], () => new T.TorusGeometry(r, q, a, b, arc));
   // tablero con canto redondeado
-  const rb = (W, H, Z, r = .08) => memo('r' + [W, H, Z, r], () => { const s = new T.Shape(), q = Math.min(.07, r, Z / 3), a = W / 2 - q, b = H / 2 - q, k = Math.min(r, a, b); s.moveTo(-a + k, -b); s.lineTo(a - k, -b); s.quadraticCurveTo(a, -b, a, -b + k); s.lineTo(a, b - k); s.quadraticCurveTo(a, b, a - k, b); s.lineTo(-a + k, b); s.quadraticCurveTo(-a, b, -a, b - k); s.lineTo(-a, -b + k); s.quadraticCurveTo(-a, -b, -a + k, -b); const d = Math.max(.01, Z - 2 * q), g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: q, bevelThickness: q, bevelSegments: 1, curveSegments: 3 }); g.translate(0, 0, -d / 2); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .4, u.getY(i) * .4); return g; });
+  const rb = (W, H, Z, r = .08) => LT && Math.max(W, H, Z) < .75 ? box(W, H, Z) : memo('r' + [W, H, Z, r], () => { const s = new T.Shape(), q = Math.min(.07, r, Z / 3), a = W / 2 - q, b = H / 2 - q, k = Math.min(r, a, b); s.moveTo(-a + k, -b); s.lineTo(a - k, -b); s.quadraticCurveTo(a, -b, a, -b + k); s.lineTo(a, b - k); s.quadraticCurveTo(a, b, a - k, b); s.lineTo(-a + k, b); s.quadraticCurveTo(-a, b, -a, b - k); s.lineTo(-a, -b + k); s.quadraticCurveTo(-a, -b, -a + k, -b); const d = Math.max(.01, Z - 2 * q), g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: q, bevelThickness: q, bevelSegments: 1, curveSegments: LT && Math.max(W, H) < 1.2 ? 1 : 3 }); g.translate(0, 0, -d / 2); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .4, u.getY(i) * .4); return g; });
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), Sc = new T.Vector3();
   // une los vértices idénticos (sitio, normal y color) de una pieza; se calcula una vez por forma
   function weld(g) {
@@ -160,7 +161,7 @@
   CAST.C = CAST.B.map(P => ({ ...P, legs: P.g === 'skirt' || P.g === 'short' ? P.legs && P.g === 'skirt' ? '#17171f' : P.s : '#17171f', legs2: '#17171f', top: '#17171f', skirt: '#1f1f2a', stripe: 0, lapel: 0, coat: P.coat ? 1 : 0, glass: 'dark', arms: P.arms.map(q => q === 'cross' ? 'cross' : 'up'), hold: 0, sleeve: '#17171f' }));
   CAST.R = CAST.H.map((P, i) => { const y = i % 3 ? '#ffd52e' : '#ffc814'; return { legs: '#33507a', top: y, sleeve: y, coat: '#e0a90a', shoe: ['#c8303f', '#2f7a4a', '#33507a'][i % 3], s: P.s, hc: P.hc, hat: ['nerz', y], w: P.w, h: P.h, belly: P.belly, eye: P.eye, mouth: ['O', 'n', 'D', '-', 's'][i % 5], beard: P.beard, beardc: P.beardc, glass: P.glass, arms: i % 5 === 1 ? ['swing', 'up'] : i % 4 === 2 ? ['up', 'up'] : ['swing', 'swing'], hold: i % 5 === 1 ? [, 'umb'] : [], x: (b, q) => { for (let k = 0; k < 3; k++) b.add(sph(.034, 6, 4), '#33507a', 0, .47 + k * .17, q.surf(0, .47 + k * .17) + .008, 0, 0, 0, 1, 1, .6); b.add(rb(.2, .12, .03, .02), '#e8f0f8', 0, q.SH - .2, -q.R - .015); } }; });
   const DOLL = new Map();
-  function doll(set, i, hi, f = 0, lo = 0) { const n = CAST[set].length; i = ((i % n) + n) % n; const id = set + i + (hi ? 'h' : lo ? 'l' + lo : '') + f; let g = DOLL.get(id); if (!g) { LQ = hi ? -1 : lo || 1; const k = window.DochKit.person(CAST[set][i], hi ? 0 : lo === .5 ? 1 : 2, f); LQ = 0; g = k.geo(); g._glow = k.glow(); DOLL.set(id, g); } return g; }
+  function doll(set, i, hi, f = 0, lo = 0) { const n = CAST[set].length; i = ((i % n) + n) % n; const id = set + i + (hi ? 'h' : lo ? 'l' + lo : '') + f; let g = DOLL.get(id); if (!g) { LQ = hi ? -1 : lo || 1; window.DochKit.few = LT && !hi ? lo === .5 ? .85 : .62 : 0; const k = window.DochKit.person(CAST[set][i], hi ? 0 : lo === .5 && !LT ? 1 : 2, f); LQ = 0; g = k.geo(); g._glow = k.glow(); DOLL.set(id, g); } return g; }
 
   /* ---------- atrezo: cada función devuelve una pieza en el origen, mirando hacia +z ---------- */
   const mk = f => { const m = new Map(); return (...a) => { const k = a.join(); let q = m.get(k); if (!q) { q = new Kit(); f(q, ...a); m.set(k, q); } return q; }; };
@@ -212,5 +213,5 @@
     beetle: mk(b => { b.add(rb(1.6, 1.6, .2, .1), '#fbf1da', 0, 1.5, 0); b.add(sph(.42, 12, 8), '#a5502a', 0, 1.42, .1, 0, 0, 0, .85, 1.15, .4); b.add(sph(.2, 9, 7), '#3a2018', 0, 1.95, .1, 0, 0, 0, 1, .8, .5); b.add(box(.04, .9, .05), '#5a2a16', 0, 1.4, .26); b.add(box(.12, .9, .12), '#a5703c', 0, .4, 0); }),
     stag: mk(b => { b.add(rb(.9, 1.1, .16, .2), '#a5703c', 0, 1.9, 0); b.add(sph(.25, 9, 7), '#8a5a34', 0, 1.8, .2, 0, 0, 0, .9, 1.2, 1); for (const s of [-1, 1]) { b.add(cyl(.04, .05, .7, 5), '#e8dcb8', s * .32, 2.25, .15, 0, 0, -s * .6); b.add(cyl(.03, .04, .35, 5), '#e8dcb8', s * .5, 2.4, .15, 0, 0, s * .3); } })
   };
-  window.DochKit = { HAT0: HAT, ITEM, INK, WH, S1, CAST, T, Kit, cyl, sph, box, tor, rb, doll, A, hash, PI, memo };
+  window.DochKit = { light: v => { LT = v; }, HAT0: HAT, ITEM, INK, WH, S1, CAST, T, Kit, cyl, sph, box, tor, rb, doll, A, hash, PI, memo };
 })();
