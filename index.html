@@ -25,8 +25,28 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+/* Dos aspectos, un solo juego: '3d' es el de base y 'pixel', el retro. Las reglas, las palabras y los récords son los mismos.
+   Se decide aquí, antes de pintar nada: ?look=3d o ?look=pixel en el enlace manda, luego lo último elegido y, si no hay nada, 3D. */
+(() => {
+  let v = '3d'; try { v = localStorage.getItem('ddd-look2') || v; } catch (e) {} const q = new URLSearchParams(location.search).get('look'); if (q === '3d' || q === 'pixel') v = q;
+  const W = window.DochWant = { v, V: '16', files: ['three.min', 'wood-kit', 'wood-people', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
+  for (const f of W.files) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'js/' + f + '.js?v=' + W.V; document.head.append(l); }
+})();
+</script>
+<style>
+@font-face{font-family:"Fredoka";font-weight:500;font-display:swap;src:url(fonts/fredoka-500.woff2) format("woff2")}
+@font-face{font-family:"Fredoka";font-weight:600;font-display:swap;src:url(fonts/fredoka-600.woff2) format("woff2")}
+@font-face{font-family:"Fredoka";font-weight:700;font-display:swap;src:url(fonts/fredoka-700.woff2) format("woff2")}
+#load{display:none}.wait #load{display:block;position:fixed;inset:0;z-index:30;background:linear-gradient(#5cb2ee,#a6dcf8 55%,#fdf2d6);text-align:center;font-family:"Fredoka","Atkinson Hyperlegible",sans-serif;transition:opacity .3s}.wait.bye #load{opacity:0;pointer-events:none}
+#load b{display:block;margin-top:24vh;font-size:clamp(64px,21vw,92px);line-height:1;letter-spacing:2px;color:#fff3dc;text-shadow:0 1px 0 #f0cf9a,0 2px 0 #e6bd80,0 3px 0 #dcae6c,0 4px 0 #cf9c58,0 5px 0 #8f93b4,0 6px 0 #8f93b4,0 7px 0 #94622a,0 12px 14px rgba(60,30,10,.35)}
+#load p{display:flex;justify-content:center;gap:12px;margin:9vh 0 0}#load p i{width:76px;padding:9px 0 11px;border:5px solid #fff6e6;border-radius:14px;background:#2f80d8;color:#fff;font:700 23px/1 "Fredoka",sans-serif;box-shadow:0 5px 0 #c9b79a;animation:hop 1.2s ease-in-out infinite}#load p i+i{background:#8a4fd0;animation-delay:.15s}#load p i+i+i{background:#c96a10;animation-delay:.3s}
+@keyframes hop{0%,45%,100%{transform:none}20%{transform:translateY(-16px)}}@media(prefers-reduced-motion:reduce){#load p i{animation:none}}
+#load button{display:inline-block;width:auto;margin:9vh auto 0;min-height:48px;padding:8px 22px;border:0;border-radius:18px;background:#fff;color:#26233e;font:600 18px/1.2 "Fredoka",sans-serif;box-shadow:0 5px 0 #8f93b4}#load button[hidden]{display:none}
+</style>
 </head>
 <body>
+<div id="load" role="status" aria-label="Loading"><b aria-hidden="true">DOCH!</b><p aria-hidden="true"><i>der</i><i>die</i><i>das</i></p><button id="lskip" hidden>Play the retro version now</button></div>
 <canvas id="c3" aria-hidden="true"></canvas>
 <canvas id="veil" aria-hidden="true" hidden></canvas>
 <canvas id="c" aria-label="A street seen from above: your friends walk towards three gates"></canvas>
@@ -122,33 +142,31 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 @media (max-height:640px){#eplaces{display:none}#end #ep{height:44px}#end #list{max-height:84px}}@media (max-height:480px){#etop,#etrack{display:none!important}#elisth,#list{order:2}}
 </style>
 <style id="wood3d">
-@font-face{font-family:"Fredoka";font-weight:500;font-display:swap;src:url(fonts/fredoka-500.woff2) format("woff2")}
-@font-face{font-family:"Fredoka";font-weight:600;font-display:swap;src:url(fonts/fredoka-600.woff2) format("woff2")}
-@font-face{font-family:"Fredoka";font-weight:700;font-display:swap;src:url(fonts/fredoka-700.woff2) format("woff2")}
 #veil{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;transform-origin:50% 46%}#veil[hidden]{display:none}
 #start.bye{pointer-events:none;transform-origin:50% 40%;animation:bye .48s ease-in both}.wood #start.bye{animation:fad .22s ease-out both}#veil.go{animation:bye .6s cubic-bezier(.45,0,.75,.6) both}#veil.out{animation:fad .4s ease-out both}#start.hi{animation:hi .35s ease-out both}
 @keyframes bye{to{opacity:0;transform:scale(1.22)}}@keyframes fad{to{opacity:0}}@keyframes hi{from{opacity:0}}
 #c3{position:fixed;left:0;top:0;display:none;pointer-events:none}#hjar,#hred,#pw{display:none}
-#cover #lk{position:absolute;z-index:4;right:7px;top:3px;width:auto;height:44px;min-height:0;margin:0;padding:0 5px;border:0;background:none;box-shadow:none;transform:none;color:#fff;font-size:19px;line-height:1}
-#lk i{display:block;position:relative;width:60px;height:28px;background:#17131f;box-shadow:0 0 0 3px #17131f,inset 0 0 0 2px #fff}#lk i::after{content:"";position:absolute;left:5px;top:5px;width:18px;height:18px;background:#fff;transition:transform .16s}#lk span{position:absolute;z-index:1;right:12px;top:0;line-height:43px;width:26px;text-align:center}#lk[aria-checked=true] span{right:auto;left:12px}#lk[aria-checked=true] i{background:#2f8a48}#lk[aria-checked=true] i::after{transform:translateX(32px)}
-#lk.load{animation:lk .9s ease-in-out infinite alternate}#lk:focus-visible{outline:3px solid #ffd21f}
+#cover #lk{position:absolute;z-index:4;right:7px;top:3px;width:auto;height:44px;min-height:0;margin:0;padding:0 5px;border:0;background:none;box-shadow:none;transform:none;color:#fff;font-size:17px;line-height:1}
+#lk i{display:block;position:relative;width:78px;height:28px;background:#17131f;box-shadow:0 0 0 3px #17131f,inset 0 0 0 2px #fff}#lk i::after{content:"";position:absolute;left:5px;top:5px;width:18px;height:18px;background:#fff;transition:transform .16s}#lk span{position:absolute;z-index:1;right:10px;top:0;line-height:43px;width:44px;text-align:center}#lk[aria-checked=true] span{right:auto;left:10px}#lk[aria-checked=true] i{background:#2f8a48}#lk[aria-checked=true] i::after{transform:translateX(50px)}
+#lk:focus-visible{outline:3px solid #ffd21f}
 #cgo .load{animation:lk .9s ease-in-out infinite alternate}@keyframes lk{to{opacity:.45}}
 #lookmsg{grid-column:1/-1;margin:0;text-align:center;font-size:15px;font-weight:700;line-height:1.2;color:#fff;text-shadow:2px 0 var(--ps),-2px 0 var(--ps),0 2px var(--ps),0 -2px var(--ps)}#lookmsg:empty{display:none}
+@media(max-width:380px){html:not(.wood) #cover #lk{right:1px;font-size:15px}html:not(.wood) #lk i{width:68px}html:not(.wood) #lk span{width:36px}html:not(.wood) #lk[aria-checked=true] i::after{transform:translateX(40px)}}
 @media(max-height:680px){#cgo{gap:9px}}
 .wood #c3{display:block}.wood #c{opacity:0}.wood #cover canvas,.wood #qo span,.wood #pc{visibility:hidden}
 .wood *,.wood #ww,.wood #ws,.wood #lvl,.wood #say,.wood #tip,.wood #cd,.wood .panel h1,.wood .panel button,.wood .abc button,.wood #cgo button,.wood #cgo i,.wood #qs,.wood #csub,.wood #cname,.wood #etiles b,.wood #etiles i,.wood #elv,.wood #eplaces div,.wood #again small{font-family:"Fredoka","Atkinson Hyperlegible",sans-serif}
 .wood body{--dark:#f4f5fc;--ink:#26233e;--gold:#b3261e;--under:#8f93b4;--der:#1c64b0;--die:#7437b8;--das:#a8560a;color:#26233e;background:#8fcdf2}
 .wood #start{background:transparent}.wood #cover{max-width:none}
-.wood #cover h1{top:8px;height:72px}.wood #cover h1::after{content:"DOCH!";position:absolute;inset:0;text-align:center;font:700 clamp(58px,19vw,78px)/76px "Fredoka",sans-serif;letter-spacing:2px;color:#fff3dc;text-shadow:0 1px 0 #f0cf9a,0 2px 0 #e6bd80,0 3px 0 #dcae6c,0 4px 0 #cf9c58,0 5px 0 #8f93b4,0 6px 0 #8f93b4,0 7px 0 #94622a,0 12px 14px rgba(60,30,10,.45)}
-.wood #csub{top:88px;font-size:19px;font-weight:600;color:#fff;text-shadow:0 1px 2px rgba(20,30,60,.9),0 0 9px rgba(20,40,80,.75)}
-.wood #chead{top:113px;color:#fff;text-shadow:none}.wood #cname{font-size:35px;line-height:1;font-weight:700;text-shadow:0 2px 0 #a4521f,0 3px 7px rgba(40,30,30,.7)}.wood #ctopic{margin-top:2px;font-size:17px;font-weight:600;color:#fff;text-shadow:0 1px 2px rgba(20,30,60,.9),0 0 8px rgba(20,40,70,.8)}
+.wood #cover h1{top:8px;height:72px}.wood #cover h1::after{content:"DOCH!";position:absolute;inset:0;text-align:center;font:700 clamp(50px,17vw,78px)/76px "Fredoka",sans-serif;letter-spacing:2px;color:#fff3dc;text-shadow:0 1px 0 #f0cf9a,0 2px 0 #e6bd80,0 3px 0 #dcae6c,0 4px 0 #cf9c58,0 5px 0 #8f93b4,0 6px 0 #8f93b4,0 7px 0 #94622a,0 12px 14px rgba(60,30,10,.45)}
+.wood #csub{top:87px;font-size:19px;font-weight:600;color:#fff;text-shadow:0 1px 2px rgba(20,30,60,.9),0 0 9px rgba(20,40,80,.75)}
+.wood #chead{top:127px;color:#fff;text-shadow:none}.wood #cname{font-size:35px;line-height:1;font-weight:700;text-shadow:0 2px 0 #a4521f,0 3px 7px rgba(40,30,30,.7)}.wood #ctopic{margin-top:2px;font-size:17px;font-weight:600;color:#fff;text-shadow:0 1px 2px rgba(20,30,60,.9),0 0 8px rgba(20,40,70,.8)}
 .wood #cdots{margin-top:7px}.wood #cdots i{border:0;width:9px;height:9px;border-radius:5px;background:#fff3dc;box-shadow:0 1px 3px rgba(30,20,20,.6)}.wood #cdots i.on{width:24px;background:#ffd85a}
 .wood #cover .arr,.wood #pb{border:0;border-radius:16px;background:linear-gradient(#ffffff,#e6e8f4);color:#26233e;box-shadow:inset 0 2px 0 #ffffff,0 5px 0 #8f93b4,0 9px 12px rgba(50,30,10,.35)}
-.wood #cover .arr{top:113px}.wood .arr svg{display:none}.wood .arr::before{content:"";width:13px;height:13px;border:solid #26233e;border-width:0 0 5px 5px;border-radius:2px;transform:translateX(3px) rotate(45deg)}.wood #cnext::before{transform:translateX(-3px) rotate(225deg)}
+.wood #cover .arr{top:128px}.wood .arr svg{display:none}.wood .arr::before{content:"";width:13px;height:13px;border:solid #26233e;border-width:0 0 5px 5px;border-radius:2px;transform:translateX(3px) rotate(45deg)}.wood #cnext::before{transform:translateX(-3px) rotate(225deg)}
 .wood #qs{font-size:clamp(25px,7.9vw,33px);font-weight:700;color:#fff;letter-spacing:0;text-shadow:0 2px 3px rgba(20,25,40,.85),0 0 12px rgba(20,30,50,.8)}.wood #q2{border-color:#ffd85a;color:#ffd85a}.wood #qen{font-weight:600;color:#fff;margin-bottom:4px;text-shadow:0 1px 2px rgba(20,25,40,.95),0 0 9px rgba(20,30,50,.85)}
-.wood #qo{height:clamp(96px,17.5vh,150px)}
-.wood #cgo{max-width:560px;margin:auto;padding-bottom:16px}.wood #cgo button{border:0;border-radius:20px;font-weight:700;font-size:25px;color:#26233e;background:linear-gradient(#ffd873,#f6b93c);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),0 6px 0 #b87c20,0 11px 14px rgba(40,20,10,.4)}.wood #cgo #g1{color:#fff;background:linear-gradient(#d9503d,#c23a28);box-shadow:inset 0 3px 0 rgba(255,255,255,.3),0 6px 0 #8f2618,0 11px 14px rgba(40,20,10,.4)}.wood #cgo i{margin-top:2px;font-weight:600;font-size:14px}
-.wood #cover #lk{font-size:15px;font-weight:700}.wood #lk i{height:30px;border-radius:15px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 4px 10px rgba(20,16,40,.35)}.wood #lk i::after{left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:linear-gradient(#fff,#e6e8f4);box-shadow:0 2px 4px rgba(10,8,30,.4)}.wood #lk[aria-checked=true] i{background:#22803f}.wood #lk[aria-checked=true] i::after{transform:translateX(30px)}
+.wood #qo{height:clamp(92px,15vh,132px)}
+.wood #cgo{max-width:560px;margin:auto;padding-bottom:18px}.wood #cgo button{border:0;border-radius:20px;font-weight:700;font-size:25px;color:#26233e;background:linear-gradient(#ffd873,#f6b93c);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),0 6px 0 #b87c20,0 11px 14px rgba(40,20,10,.4)}.wood #cgo #g1{color:#fff;background:linear-gradient(#d9503d,#c23a28);box-shadow:inset 0 3px 0 rgba(255,255,255,.3),0 6px 0 #8f2618,0 11px 14px rgba(40,20,10,.4)}.wood #cgo i{margin-top:2px;font-weight:600;font-size:14px}
+.wood #cover #lk{font-size:13.5px;font-weight:700}.wood #lk i{width:76px;height:30px;border-radius:15px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 4px 10px rgba(20,16,40,.35)}.wood #lk i::after{left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:linear-gradient(#fff,#e6e8f4);box-shadow:0 2px 4px rgba(10,8,30,.4)}.wood #lk[aria-checked=true] i{background:#22803f}.wood #lk[aria-checked=true] i::after{transform:translateX(46px)}
 .wood #cfoot{margin-top:4px;color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(20,25,40,.95),0 0 8px rgba(20,30,50,.9)}
 .wood button:active{transform:translateY(3px)}
 .wood #word{border:0;background:linear-gradient(#ffffff,#eceef8);box-shadow:inset 0 -5px 0 #a3a7c6,0 5px 12px rgba(60,30,10,.4);padding-bottom:10px;color:#26233e}.wood #ww{font-weight:700;text-shadow:0 1px 0 #ffffff;line-height:1.02}.wood #ww u{border-color:#b3261e}.wood #word small{gap:0 11px;color:#26233e}.wood #wm,.wood body.phr #wm{font-weight:600;color:#26233e}.wood #ws{font-weight:700;font-size:18px;color:#a11f18}
@@ -173,7 +191,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 #pwq{font-weight:700;font-size:clamp(24px,7.8vw,34px);line-height:1.12;text-wrap:balance}#pwq u{display:inline-block;width:1.7em;height:.85em;text-decoration:none;border-bottom:3px solid #b3261e;margin:0 .08em}#pwe{margin-top:4px;font-weight:600;font-size:17px;line-height:1.2}
 #pwd{display:flex;justify-content:center;gap:8px;margin-top:9px}#pwd i{width:16px;height:16px;border-radius:50%;background:rgba(60,64,110,.22)}#pwd i.now{box-shadow:0 0 0 3px #26233e}#pwd i.y{background:#23914a}#pwd i.n{background:#c92a32}
 #pwm{margin:0;padding:3px 13px 5px;border-radius:12px;background:#26233e;color:#ffffff;font-weight:600;font-size:16px;line-height:1.2}
-@media(max-height:739px){.wood #cover h1::after{font-size:clamp(50px,16vw,64px);line-height:62px}.wood #csub{top:72px;font-size:18px}.wood #chead,.wood #cover .arr{top:96px}.wood #cname{font-size:31px}}
+@media(max-height:739px){.wood #cover h1::after{font-size:clamp(50px,16vw,64px);line-height:62px}.wood #csub{top:72px;font-size:18px}.wood #chead,.wood #cover .arr{top:104px}.wood #cname{font-size:31px}}
 @media(max-height:620px){.wood #cq{padding-top:4px}.wood #qo{height:88px}.wood #cview{min-height:230px}.wood #cgo button{height:52px}}
 @media(orientation:landscape) and (max-height:560px){.wood #qo{height:0}}
 </style>
@@ -181,7 +199,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 <section id="start" data-new="1"><div id="cover">
   <div id="cview">
     <canvas id="cv1" aria-hidden="true"></canvas>
-    <button id="lk" role="switch" aria-checked="false" aria-label="3D look"><span aria-hidden="true">3D</span><i aria-hidden="true"></i></button>
+    <button id="lk" role="switch" aria-checked="false" aria-label="Retro pixel look"><span aria-hidden="true">Retro</span><i aria-hidden="true"></i></button>
     <h1 aria-label="Doch!"><canvas id="cv2" aria-hidden="true"></canvas></h1>
     <p id="csub">Push your way into German</p>
     <div id="chead" aria-live="polite"><b id="cname"></b><span id="ctopic"></span><span id="cdots" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
@@ -214,24 +232,28 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 </section>
 
 <script>
-/* Dos aspectos, un solo juego: 'pixel' (el de siempre) y '3d' (volumen). Las reglas, las palabras y los récords son los mismos.
-   DEFAULT es el que ve quien entra por primera vez; ?look=3d o ?look=pixel en el enlace lo fija. */
+/* Cambio de aspecto. El 3D se carga detrás de la pantalla de carga y esta no se quita hasta que la ciudad está lista:
+   nunca se pasa de un aspecto a otro a la vista ni en mitad de una partida. En retro no se carga nada del 3D. */
 window.DochLook = (() => {
-  const DEFAULT = 'pixel', $ = i => document.getElementById(i), V = '10', FILES = ['three.min', 'wood-kit', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'wood'];
-  const L = { on: false, busy: false }; let want = DEFAULT, loaded = false;
-  try { want = localStorage.getItem('ddd-look') || DEFAULT; } catch (e) {}
-  const url = new URLSearchParams(location.search).get('look'); if (url === '3d' || url === 'pixel') want = url;
-  const keep = v => { try { localStorage.setItem('ddd-look', v); } catch (e) {} };
-  const load = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + V; s.onload = ok; s.onerror = no; document.head.append(s); });
-  const face = () => { $('lk').setAttribute('aria-checked', L.on || L.busy); $('lk').classList.toggle('load', L.busy); };
-  function show(on) { L.on = on; document.documentElement.classList.toggle('wood', on); face(); if (window.DochCover) DochCover.still(); }
+  const $ = i => document.getElementById(i), W = window.DochWant, root = document.documentElement, L = { on: false, busy: false, hold: W.v === '3d' };
+  let files = null, ready = false, turn = 0, late = 0;
+  const keep = v => { try { localStorage.setItem('ddd-look2', v); } catch (e) {} };
+  const load = f => new Promise((ok, no) => { const s = document.createElement('script'); s.async = false; s.src = 'js/' + f + '.js?v=' + W.V; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const face = () => $('lk').setAttribute('aria-checked', !(L.on || L.busy));
+  function hold(on) { L.hold = on; $('start').inert = on; clearTimeout(late); if (on) { root.classList.remove('bye'); root.classList.add('wait'); $('lskip').hidden = true; late = setTimeout(() => { $('lskip').hidden = false; }, 7000); } else { root.classList.add('bye'); late = setTimeout(() => root.classList.remove('wait', 'bye'), 320); } }
+  function show(on) { L.on = on; root.classList.toggle('wood', on); face(); if (window.DochCover) DochCover.still(); }
+  const retro = msg => { turn++; L.busy = false; if (ready) DochWood.rush(false); hold(false); show(false); $('lookmsg').textContent = msg; };
   L.set = async (v, save) => {
     if (L.busy) return; $('lookmsg').textContent = ''; if (v === 'pixel') { if (save) keep(v); return show(false); }
-    L.busy = true; face();
-    try { if (!loaded) { for (const f of FILES) await load(f); if (!DochWood.init($('c3'))) throw 0; DochWood.onlost = () => { show(false); $('lookmsg').textContent = '3D stopped, so this is the pixel look.'; }; loaded = true; } if (DochWood.lost) throw 0; L.busy = false; if (save) keep(v); show(true); }
-    catch (e) { L.busy = false; show(false); $('lookmsg').textContent = '3D doesn\u2019t work here. Reload to try again.'; }
+    const me = ++turn; L.busy = true; face(); hold(true);
+    try {
+      if (!ready) { await (files = files || Promise.all(W.files.map(load))); if (me !== turn) return; if (!DochWood.init($('c3'))) throw 0; DochWood.onlost = () => { if (L.on) retro('3D stopped, so this is the retro look.'); }; ready = true; }
+      if (DochWood.lost) throw 0; show(true); DochWood.rush(true); const t0 = performance.now();
+      while (me === turn && !DochWood.ready(DochCover.city()) && performance.now() - t0 < 6000) await new Promise(requestAnimationFrame);
+      if (me !== turn) return; DochWood.rush(false); L.busy = false; if (save) keep(v); face(); hold(false);
+    } catch (e) { if (me === turn) { files = null; retro('3D doesn\u2019t work here, so this is the retro look.'); } }
   };
-  L.start = () => { face(); $('lk').onclick = () => L.set(L.on ? 'pixel' : '3d', true); if (want === '3d') L.set('3d'); };
+  L.start = () => { face(); $('lk').onclick = () => L.set(L.on ? 'pixel' : '3d', true); $('lskip').onclick = () => retro(''); if (W.v === '3d') L.set('3d'); };
   return L;
 })();
 </script>
@@ -483,14 +505,15 @@ window.DochLook = (() => {
       for (let i = 0; i < 26; i++) { const e = i % 2 ? W - 2 - hash(i, 74) * 9 : 1 + hash(i, 74) * 9, y = 4 + hash(i, 75) * (H - 8); r(['#fff6dc', '#ffd24a', '#f08aa0'][i % 3], e - 1, y, 3, 1); r(['#fff6dc', '#ffd24a', '#f08aa0'][i % 3], e, y - 1, 1, 3); r('#e0902a', e, y, 1, 1); } }
     if (k === 'B') { for (let y = 0, j = 0; y < H; y += 9, j++) { r('#1f1a36', 0, y, W, 1); for (let x = (j % 2) * 9 - 4; x < W; x += 18) { r('#1f1a36', x, y, 1, 9); if (hash(x, j) < .3) r('#322b52', x + 1, y + 1, 17, 8); } } for (let i = 0; i < 9; i++) { g.globalAlpha = .16; r(['#ff3f8f', '#ffd24a', '#4fc3e8'][i % 3], hash(i, 76) * W - 8, 2 + hash(i, 77) * 14, 22, 2); g.globalAlpha = 1; } }
   }
-  const t0 = () => T, paintP = () => { if (!DochLook.on) paint(); };
+  const t0 = () => T, paintP = () => { if (!DochLook.on && !DochLook.hold) paint(); };
   window.DochCover = {
     show(c, still0) { if (c !== k && !still.matches && !still0) wipe = .3; if (c !== k || still0) { k = c; v = 0; u = 0; joined = 0; full = glad = 0; } shown = sized = ''; phrase(); paintP(); },
     tick() { const n = performance.now(), d = Math.min(.1, (n - last) / 1000); last = n; T += d; u += d; wipe = Math.max(0, wipe - d); if (u > END) { u = 0; v++; full = glad = 0; if (++joined > MAXJ - 1) { joined = 0; wipe = .3; } } full = still.matches ? 0 : Math.max(0, Math.min(1, (u - GO) / (LAND - GO))); glad = !still.matches && u > LAND && u < LAND + 1.2 ? u - LAND : 0; phrase(); paintP(); },
+    city: () => k,
     still() { shown = sized = ''; phrase(); paintP(); },
     state() { // lo que necesita la portada en 3D para contar lo mismo
       const o = $('qo').getBoundingClientRect(), h = $('chead').getBoundingClientRect(), w = $('cview').getBoundingClientRect(), side = w.width < innerWidth * .7 && innerWidth > innerHeight;
-      return { k, p: PHR[k][v % PHR[k].length], u, T, n: CREW[k][0] + joined, glad, still: still.matches, top: h.bottom, text: $('qs').getBoundingClientRect().top, side: side ? { x: w.left, w: w.width } : null, gate: { y: side ? innerHeight - 58 : o.top + o.height * .5 } }; }
+      return { k, p: PHR[k][v % PHR[k].length], u, T, n: CREW[k][0] + joined + (k === 'K' ? 2 : 0), glad, still: still.matches, top: h.bottom, text: $('qs').getBoundingClientRect().top, side: side ? { x: w.left, w: w.width } : null, gate: { y: side ? innerHeight - 58 : o.top + o.height * .52 } }; }
   };
   if (document.fonts) document.fonts.ready.then(() => { shown = sized = ''; if ($('qs') && $('qs').clientWidth) phrase(); });
 })();
