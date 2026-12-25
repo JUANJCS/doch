@@ -289,8 +289,22 @@
     try { S.begin(); fill(S, kam); S.end(); R.setClearColor(0, 0); R.setRenderTarget(rt); R.render(S.s, kam); const px = new Uint8Array(n * n * 4); R.readRenderTargetPixels(rt, 0, 0, n, n, px); R.setRenderTarget(null); const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n), lut = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)); }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = ((n - 1 - y) * n + x) * 4, j = (y * n + x) * 4; d.data[j] = lut[px[i]]; d.data[j + 1] = lut[px[i + 1]]; d.data[j + 2] = lut[px[i + 2]]; d.data[j + 3] = px[i + 3]; } g.putImageData(d, 0, 0); u = c.toDataURL(); } catch (e) { R.setRenderTarget(null); }
     rt.dispose(); for (const e of S.in.values()) e.m.forEach(m => { m.dispose(); }); SHOT.set(key, u); return u;
   }
-  const place = (id, z) => { const c = CK[id]; return shoot(c + z, 160, (S, k) => { const m = D.moodOf(c, z, 0); S.light({ ...D.CITY[c].mood[0], sky: m.sky }); const f = D.face(c, z); S.kit(f.id, f.kit, 0, 0, 0); S.put('gr', memo('grK' + c, () => new Kit().add(box(30, .2, 14), D.CITY[c].road, 0, -.1, 5)), 0, 0, 0); k.position.set(0, 6.4, 23); k.lookAt(0, 3.7, 0); }); };
-  const portrait = (id, kind) => { const c = CK[id], out = kind === 'friend'; return shoot('P' + c + kind, 224, (S, k) => { S.light(D.CMOOD.W); S.s.background = null; S.put('p', doll(...(out ? [D.CITY[c].set, 1] : { W: ['S', 0], K: ['K', 0], B: ['S', 6], H: ['S', 5] }[c]), true), 0, 0, 0, -.25); k.position.set(0, 1.6, 4.4); k.lookAt(0, .98, 0); }); };
+  const nameOn = (S, f, name, z = 0) => S.plane(label(name, f.s.c, f.s.c === '#ffffff' || f.s.c[1] === 'f' ? 'rgba(30,14,10,.5)' : 'rgba(255,255,255,.35)', 640, 112, 84), 0, f.s.y, z + f.s.z, f.s.w, f.s.w * 112 / 640);
+  const place = (id, z, name) => { const c = CK[id]; return shoot(c + z, 208, (S, k) => { const m = D.moodOf(c, -1, 0), f = D.face(c, z); S.light({ ...m, si: m.si * 1.12, hi: m.hi * 1.12, sky: m.mid || m.sky }); label(name, f.s.c, f.s.c === '#ffffff' || f.s.c[1] === 'f' ? 'rgba(30,14,10,.5)' : 'rgba(255,255,255,.35)', 640, 112, 84); flush(99); S.kit(f.id, f.kit, 0, 0, 0); nameOn(S, f, name); S.put('gr', memo('grK' + c, () => new Kit().add(box(30, .2, 14), D.CITY[c].road, 0, -.1, 5)), 0, 0, 0); k.position.set(0, 5.4, 19.5); k.lookAt(0, 3.65, 0); }); };
+
+  /* ---------- final: la puerta que se resistió, quien la guarda y los tuyos delante. Cámara fija ---------- */
+  function finale(o, q) { // q: door (local o -1), name, bye, glad, t0, box [arriba, abajo, ancho]
+    G = o; const S = GS, c = CK[G.T.id], set = D.CITY[c].set, go = still.matches ? 0 : 1, t = G.t, u = t - q.t0, dr = q.door >= 0; fit(); tick++; flush(99); city(c); clear();
+    const [y0, y1, w1 = VW] = q.box; cam.position.set(0, 5.6, 16.5); cam.lookAt(0, 1.6, 0); cam.updateMatrixWorld(true);
+    const f = dr ? D.face(c, q.door) : null, a = flat(0, dr ? f.s.y + .9 : 4.4, dr ? -3.4 : -4), b = flat(0, -.1, 3.3), w = flat(4.05, 0, 2.4), px = Math.min(Math.max(90, y1 - y0 - 30) / (b[1] - a[1]), w1 * .5 / w[0]); lens(px, w1 / 2, y1 - 12 - b[1] * px);
+    const m = D.moodOf(c, -1, 0); S.light(m); moodQ = ''; skyM.forEach(e => e.visible = true); if (hz) { hz.visible = true; hz.material.color.copy(S.low); } ground(20, -30, c, -1, 0, go * t); S.skyDraw(yOf(0, 0, -29)); S.dip = 0; S.begin(); segM[0].live();
+    if (dr) { S.kit(f.id, f.kit, 0, 0, -4.4); nameOn(S, f, q.name, -4.4); const [s, i] = { W: ['S', 0], K: ['K', 0], B: ['S', 6], H: ['S', 5] }[c], no = go * (u % 5 > .8 && u % 5 < 2.2 ? Math.sin((u % 5 - .8) * 13.5) * .3 : 0); S.put('D' + s + i, doll(s, i, true), 0, 0, -1.6, no, 1.5); }
+    else S.kit('stand' + c + 0, D.stands[c][0], 0, 0, -3.6, 0, 1.15);
+    const at = dr ? [-3.35, -2.45, -1.55, 1.55, 2.45, 3.35] : [-3, -2, -1, 0, 1, 2, 3];
+    at.forEach((x, i) => { const j = go * (q.glad || q.bye ? Math.abs(Math.sin(t * 5.2 + i * 1.1)) * (q.glad ? .42 : .14) : 0), e = i + (dr ? 1 : 0); S.put('D' + set + e, doll(set, e, true), x, j, 2.3 + (i % 2) * .55, -x * .07, 1.02, { rz: go * Math.sin(t * 2.1 + i * 1.3) * .035 }); });
+    if (q.glad && go) { const cols = G.T.txt.confetti || ['#ffd24a', '#e8505a', '#4fa8e0', '#fff6e6', '#5fc08a']; for (let i = 0; i < 46; i++) { const v = .13 + hash(i, 4) * .1, k = u * v + hash(i, 5); if (k < 1 && u < 1.2) continue; S.put('chip', chip(), (hash(i, 6) - .5) * 9 + Math.sin(t * 1.3 + i) * .3, 8.4 - (k % 1) * 8.6, -.5 + hash(i, 7) * 4, t * 2 + i, .8, { rx: t * 3 + i, c: cols[i % cols.length] }); } }
+    S.end(); shade(S); R.info.reset(); R.render(S.s, cam);
+  }
 
   /* ---------- arranque y ritmo ---------- */
   /* Escalones de calidad: 0, 1 y 2 solo bajan la nitidez y las sombras se quedan; el 3, último recurso, cambia las sombras por manchas.
@@ -316,6 +330,6 @@
     if (document.fonts) Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 40px "Fredoka"`))).then(() => TEX.forEach(redraw)).catch(() => {});
     return true;
   }
-  const api = window.DochWood = { init, cover, game, rescue, place, portrait, pace, probe, enter(id) { // con la portada fundiéndose encima, se adelanta lo que falte
+  const api = window.DochWood = { init, cover, game, rescue, place, finale, pace, probe, enter(id) { // con la portada fundiéndose encima, se adelanta lo que falte
     rush = false; if (base) again = true; const c = CK[id], t = performance.now(); if (jobC !== c) { city(c); plan(c); } while (jobs.length && performance.now() - t < 300) { jobs.shift()(); moodQ = ''; } }, _s: () => GS, ready: k => jobC === k && !jobs.length, rush: v => { rush = v; }, get todo() { return jobs.length; }, get lost() { return lost; }, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, pr, lev, base }), _lev: i => { lev = i; pr = cap(i); fixed = true; } };
 })();
