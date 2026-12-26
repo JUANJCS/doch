@@ -100,7 +100,7 @@
   const frameK = () => memo('kF', () => new Kit().add(rb(LW * .94, 1, .22, .06), '#ffffff')), faceK = () => memo('kf', () => new Kit().add(rb(LW * .83, .8, .28, .13), '#ffffff')), postK = () => memo('kp', () => new Kit().add(cyl(.075, .085, .8, 8), '#4a4866', -LW * .38, .4, -.2).add(cyl(.075, .085, .8, 8), '#4a4866', LW * .38, .4, -.2)), chip = () => memo('kc', () => new Kit().add(rb(.2, .2, .1, .03), '#ffffff'));
   function sign(S, x, z, s, o) { // o: text, c, up, off, fall, bad, hint, post, w
     const y = .28 + (o.up ? .16 : 0) + (o.y || 0), rx = lerp(o.tilt || -.12, -PI / 2, o.fall || 0), k = s, g = 1 + .5 * (o.far || 0), ty = (.12 + .5 * g) * k, tz = Math.min(g, o.text.length > 4 ? 1.02 : o.text.length > 3 ? 1.16 : 1.4), fz = o.fall ? .16 * o.fall : 0;
-    if (o.post) S.put('post', postK(), x, o.y || 0, z - .1, 0, k); if (o.gone) return;
+    if (o.gone) return; if (o.post && !(o.fall > .97)) S.put('post', postK(), x, o.y || 0, z - .1, 0, k, { rx: -PI / 2 * (o.fall || 0) }); // las patas caen con el tablero
     const at = (d) => [x, y + ty * Math.cos(rx) - d * Math.sin(rx) - fz * .7, z + ty * Math.sin(rx) + d * Math.cos(rx)], a = at(0), b = at(.16 * k);
     S.put('sf', frameK(), a[0], a[1], a[2], 0, k, { rx, sy: g, c: o.off ? '#8d8580' : SK.SIDE[SK.city()] }); { const e = at(.125 * k), c = o.off ? '#8d8580' : o.c; S.plane(tex('gf' + c, 256, 140, (g, W, H) => SK.gate(g, W, H, c)), e[0], e[1], e[2], LW * .94 * k, g * k, rx, 0, o.off ? .55 : 1); }
     S.plane(label(o.text), b[0], b[1], b[2], LW * .8 * k * tz, LW * .4 * k * tz, rx, 0, o.off ? .5 : o.hint ? .55 : 1);
