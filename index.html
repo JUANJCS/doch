@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
    Se decide aquí, antes de pintar nada: ?look=3d o ?look=pixel en el enlace manda, luego lo último elegido y, si no hay nada, 3D. */
 (() => {
   let v = '3d'; try { v = localStorage.getItem('ddd-look2') || v; } catch (e) {} const q = new URLSearchParams(location.search).get('look'); if (q === '3d' || q === 'pixel') v = q;
-  const W = window.DochWant = { v, V: '25', files: ['three.min', 'wood-kit', 'wood-people', 'wood-rig', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'skin', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
+  const W = window.DochWant = { v, V: '26', files: ['three.min', 'wood-kit', 'wood-people', 'wood-rig', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'skin', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
   for (const f of W.files) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'js/' + f + '.js?v=' + W.V; document.head.append(l); } for (const f of ['caprasimo', 'barlow-condensed-600']) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = 'fonts/' + f + '.woff2'; document.head.append(l); }
 })();
 </script>
@@ -92,7 +92,7 @@ body.phr #say{font-size:clamp(24px,7vw,32px);line-height:1.06}
 #cd{position:fixed;inset:var(--bar) 0 0;z-index:2;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:120px;line-height:1;color:var(--gold);text-shadow:5px 0 var(--dark),-5px 0 var(--dark),0 5px var(--dark),0 -5px var(--dark),4px 4px var(--dark),-4px 4px var(--dark),4px -4px var(--dark),-4px -4px var(--dark);pointer-events:none}
 #pause{z-index:4;box-shadow:0 0 0 100vmax rgba(8,6,20,.72)}#pause button+button{margin-top:16px;background:transparent;color:var(--ink);border-color:var(--ink);box-shadow:none}
 #end button+button{margin-top:14px;background:transparent;color:var(--ink);border-color:var(--ink);box-shadow:none}
-#start{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;background:#17131f}#start,#start *{touch-action:pan-y}
+#start{position:fixed;inset:0;z-index:5;display:flex;justify-content:center;background:#17131f}#start,#start *{touch-action:none}#start.scr,#start.scr *{touch-action:pan-y}
 #cover{position:relative;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;overflow:auto}
 #cview{position:relative;flex:1 1 auto;min-height:290px;overflow:hidden}#cv1{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #qs,#qen{position:relative;z-index:3}#cv6{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated}#cover h1{position:absolute;left:0;right:0;top:6px;margin:0;height:72px}#cv2{display:block;width:100%;height:72px;image-rendering:pixelated}
@@ -4776,9 +4776,12 @@ $('cprev').onclick=()=>{if(performance.now()-swiped>120)turn(-1)};$('cnext').onc
 let going=0;
 for(const e of[0,1])$('g'+e).onclick=()=>{const go=()=>play(CITY[chosen].skin(),!!e),b=$('g'+e),k=chosen,t0=performance.now();if(going||performance.now()-swiped<120)return;if(!DochLook.on||DochWood.ready(k))return go();
   going=1;b.classList.add('load');DochWood.rush(true);const end=()=>{going=0;b.classList.remove('load');DochWood.rush(false)},wait=()=>{if(S!=='menu'||chosen!==k||!DochLook.on)return end();if(DochWood.ready(k)||performance.now()-t0>4000){end();return go()}requestAnimationFrame(wait)};requestAnimationFrame(wait)};
-// se decide mientras el dedo se mueve, no al soltar: así no importa que el navegador se quede con el gesto a medias
-let sw=null;$('start').addEventListener('pointerdown',e=>{sw=e.isPrimary?[e.clientX,e.clientY]:null});for(const n of['pointerup','pointercancel'])$('start').addEventListener(n,()=>{if(sw===0)swiped=performance.now();sw=null});
-$('start').addEventListener('pointermove',e=>{if(!sw)return;const a=e.clientX-sw[0],b=e.clientY-sw[1];if(Math.abs(a)>36&&Math.abs(a)>Math.abs(b)*1.3){sw=0;swiped=performance.now();turn(a<0?1:-1)}});
+// se decide mientras el dedo se mueve, no al soltar. Vale en diagonal, hasta unos 60 grados; un toque corto y rápido también cuenta.
+// La portada no se desplaza, así que el navegador no tiene que quedarse con el gesto; solo se le deja (.scr) si en una pantalla mínima no cabe entera
+let sw=null;const flick=(e,min)=>{const a=e.clientX-sw[0],b=e.clientY-sw[1];if(Math.abs(a)<min||Math.abs(a)<Math.abs(b)*.55)return;sw=0;swiped=performance.now();turn(a<0?1:-1)};
+$('start').addEventListener('pointerdown',e=>{if(e.isPrimary)sw=[e.clientX,e.clientY,e.timeStamp]});$('start').addEventListener('pointermove',e=>{if(sw&&e.isPrimary)flick(e,28)});
+for(const n of['pointerup','pointercancel'])$('start').addEventListener(n,e=>{if(!e.isPrimary)return;if(sw&&n==='pointerup'&&e.timeStamp-sw[2]<300)flick(e,16);if(sw===0)swiped=performance.now();sw=null});
+const roomy=()=>{const c=$('cover');$('start').classList.toggle('scr',c.scrollHeight>c.clientHeight+30)};new ResizeObserver(roomy).observe($('cover'));
 addEventListener('keydown',e=>{if(S!=='menu'||!$('rev').hidden)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}});
 $('again').onclick=begin;$('swap').onclick=menu;
 /* ---------- Repaso: lo fallado que aún no se ha corregido ---------- */
