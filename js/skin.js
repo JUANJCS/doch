@@ -34,8 +34,8 @@ window.DochSkin = (() => {
     // placa: el nombre de la ciudad y el del Prosit
     plate(c, w, h) {
       const m = w / 2;
-      if (c === 'W') { const p = `M4 8Q${m} -8 ${w - 4} 8L${w} ${h - 8}Q${m} ${h + 8} 0 ${h - 8}Z`, q = `M15 16Q${m} 3 ${w - 15} 16L${w - 13} ${h - 16}Q${m} ${h - 3} 13 ${h - 16}Z`; return under(p) + `<path d="${p}" fill="url(#ra)" stroke="${INK.W}" stroke-width="2.500"/><path d="${q}" fill="${PAPER.W}" stroke="#b98a2c" stroke-width="2.500"/>`; }
-      if (c === 'K') return under(R(w, h, 5)) + `<path d="${R(w, h, 5)}" fill="${PAPER.K}" stroke="${INK.K}" stroke-width="2.500"/>${rhombs(w, h)}<path d="${R(w - 26, h - 26, 1, 13, 13)}" fill="${PAPER.K}" stroke="${INK.K}" stroke-width="1.500"/>`;
+      if (c === 'W') { const p = `M4 8Q${m} -8 ${w - 4} 8L${w} ${h - 8}Q${m} ${h + 8} 0 ${h - 8}Z`, q = `M12 14Q${m} 1 ${w - 12} 14L${w - 10} ${h - 14}Q${m} ${h - 1} 10 ${h - 14}Z`; return under(p) + `<path d="${p}" fill="url(#ra)" stroke="${INK.W}" stroke-width="2.500"/><path d="${q}" fill="${PAPER.W}" stroke="#b98a2c" stroke-width="2.500"/>`; }
+      if (c === 'K') return under(R(w, h, 5)) + `<path d="${R(w, h, 5)}" fill="${PAPER.K}" stroke="${INK.K}" stroke-width="2.500"/>${rhombs(w, h)}<path d="${R(w - 22, h - 22, 1, 11, 11)}" fill="${PAPER.K}" stroke="${INK.K}" stroke-width="1.500"/>`;
       if (c === 'B') { const p = `M0 4L${m} 1L${w} 3L${w - 3} ${h - 3}L${w * .4} ${h}L3 ${h - 2}Z`; return `<g transform="rotate(-1.5 ${m} ${h / 2})">${under(p)}<path d="${p}" fill="${NEON}"/><path d="${p}" fill="url(#sp)"/><path d="M${m - 26}-7h52v14h-52Z" fill="#17151c"/></g>`; }
       return under(R(w, h - 6, 6, 0, 3)) + `<path d="${R(w, h - 6, 6, 0, 3)}" fill="#17386a"/>${planks(w, h)}${rope(w, 5, 5)}${rope(w, h - 5, 5)}${rivet(12, h / 2, 4)}${rivet(w - 12, h / 2, 4)}`;
     },
@@ -202,9 +202,9 @@ window.DochSkin = (() => {
 /* portada */
 .wood[data-c] #cover h1::after{content:"Doch!";font:400 clamp(48px,17.400vw,72px)/76px Caprasimo,serif;letter-spacing:1px;color:#fff8ea;text-shadow:${LOGO}}.wood[data-c] #cover h1{top:4px}
 .wood[data-c] #csub{top:90px;font:600 20px/1.1 var(--fb);color:#fff8ea}
-.wood[data-c] #chead{top:121px;left:50%;right:auto;transform:translateX(-50%);width:196px;height:98px;color:var(--si)}
-.wood[data-c] #cname{position:relative;height:74px;padding-top:13px;font:400 calc(27px*var(--k))/30px var(--ft);text-shadow:none;color:var(--si)}.wood[data-c=H] #cname{font-weight:700}.wood[data-c=B] #cname,.wood[data-c=B] #ctopic{transform:rotate(-1.5deg)}
-.wood[data-c] #ctopic{position:relative;margin-top:-31px;font:600 18px/20px var(--fb);color:var(--sa);text-shadow:none}
+.wood[data-c] #chead{top:121px;left:50%;right:auto;transform:translateX(-50%);width:204px;height:104px;color:var(--si)}
+.wood[data-c] #cname{position:relative;height:80px;padding-top:15px;font:400 calc(27px*var(--k))/30px var(--ft);text-shadow:none;color:var(--si)}.wood[data-c=H] #cname{font-weight:700}.wood[data-c=B] #cname,.wood[data-c=B] #ctopic{transform:rotate(-1.5deg)}
+.wood[data-c] #ctopic{position:relative;margin-top:-35px;font:600 18px/20px var(--fb);color:var(--sa);text-shadow:none}
 .wood[data-c] #cdots{margin-top:19px;gap:14px}.wood[data-c] #cdots i{width:9px;height:9px;border:1.800px solid var(--i);border-radius:50%;background:#fff;box-shadow:none;box-sizing:border-box}.wood[data-c] #cdots i.on{width:13px;height:13px;margin:-2px;background:#f2b92e}.wood[data-c=K] #cdots i{border-radius:1px;transform:rotate(45deg)}.wood[data-c=B] #cdots i.on{background:#dff03a}
 .wood[data-c] #cover .arr{position:absolute;top:132px;width:52px;height:52px}.wood[data-c] #cprev{left:max(12px,50% - 190px)}.wood[data-c] #cnext{right:max(12px,50% - 190px)}
 .wood[data-c] #cprev::before,.wood[data-c] #cnext::before{inset:-14px;width:auto;height:auto;border:0;transform:none;border-radius:0}
@@ -212,9 +212,9 @@ window.DochSkin = (() => {
 .wood[data-c] #qen{margin:2px 0 0;font:600 18px/1.1 var(--fb);color:inherit;text-shadow:none}
 .wood[data-c] #cgo{gap:12px;padding-bottom:14px}.wood[data-c] #cgo button{font-size:calc(24px*var(--k));font-weight:400;color:var(--i);height:60px}.wood[data-c] #cgo #g1{color:#fff8ea}.wood[data-c=B] #cgo #g1{color:#0d0a14}.wood[data-c=H] #cgo button{font-weight:700}.wood[data-c] #cgo i{font:600 15px/1 var(--fb);margin-top:1px}
 .wood[data-c] #cfoot,.wood[data-c] #lookmsg{margin-top:9px;font:600 17px/1.2 var(--fb);color:#fff8ea}
-.wood[data-c=K] #cname{padding-top:12px;font-size:25px;line-height:27px}.wood[data-c=K] #ctopic{margin-top:-36px}
-@media(max-height:739px){.wood[data-c] #cover h1::after{font-size:clamp(44px,15vw,58px);line-height:60px}.wood[data-c] #csub{top:70px;font-size:17px}.wood[data-c] #chead{top:92px;height:80px}.wood[data-c] #cname{height:62px;padding-top:9px;font-size:calc(24px*var(--k));line-height:27px}.wood[data-c] #ctopic{margin-top:-27px;font-size:16px;line-height:17px}.wood[data-c] #cdots{margin-top:15px}.wood[data-c] #cover .arr{top:99px;width:48px;height:48px}.wood[data-c] #cqs{padding:5px 12px 7px}.wood[data-c] #qs{font-size:calc(24px*var(--k))}.wood[data-c] #qen{font-size:16px}.wood[data-c] #cgo button{height:52px}.wood[data-c] #cgo{padding-bottom:9px}.wood[data-c] #qo{height:84px}}
-@media(max-height:739px){.wood[data-c=K] #cname{padding-top:11px;font-size:21px;line-height:22px}.wood[data-c=K] #ctopic{margin-top:-30px;line-height:16px}}
+.wood[data-c=K] #cname{padding-top:16px;font-size:25px;line-height:28px}.wood[data-c=K] #ctopic{margin-top:-37px}
+@media(max-height:739px){.wood[data-c] #cover h1::after{font-size:clamp(44px,15vw,58px);line-height:60px}.wood[data-c] #csub{top:70px;font-size:17px}.wood[data-c] #chead{top:92px;height:86px}.wood[data-c] #cname{height:68px;padding-top:12px;font-size:calc(23px*var(--k));line-height:27px}.wood[data-c] #ctopic{margin-top:-29px;font-size:16px;line-height:17px}.wood[data-c] #cdots{margin-top:15px}.wood[data-c] #cover .arr{top:99px;width:48px;height:48px}.wood[data-c] #cqs{padding:5px 12px 7px}.wood[data-c] #qs{font-size:calc(24px*var(--k))}.wood[data-c] #qen{font-size:16px}.wood[data-c] #cgo button{height:52px}.wood[data-c] #cgo{padding-bottom:9px}.wood[data-c] #qo{height:84px}}
+@media(max-height:739px){.wood[data-c=K] #cname{padding-top:14px;font-size:21px;line-height:23px}.wood[data-c=K] #ctopic{margin-top:-31px;line-height:16px}}
 @media(max-height:620px){.wood[data-c] #csub{display:none}.wood[data-c] #cover #brev span{display:none}.wood[data-c] #cover #brev b{margin-bottom:4px}.wood[data-c] #cover h1::after{font-size:46px;line-height:50px}.wood[data-c] #chead{top:62px}.wood[data-c] #cover .arr{top:69px}.wood[data-c] #qo{height:72px}.wood[data-c] #cgo button{height:46px}.wood[data-c] #cfoot{margin-top:4px;font-size:15px}}
 @media(orientation:landscape) and (max-height:560px){.wood[data-c] #qo{height:0}}
 /* pausa */
