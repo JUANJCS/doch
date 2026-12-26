@@ -71,7 +71,12 @@ ${E}#ebtn{display:grid;grid-template-columns:1.600fr 1fr;gap:calc(var(--fu)*14);
   const PIC = {}; const src = c => (window.DochPics && DochPics[c]) || 'img/final-' + c + '.webp?v=' + ((window.DochWant || {}).V || 1);
   function load() { const c = SK.city(); if (!PIC[c]) { PIC[c] = new Image(); PIC[c].src = src(c); } } // al empezar la partida, para tenerlo listo
   // la partida, parada y borrosa: se copia una vez en pequeño y al estirarla ya sale desenfocada
-  function shot(from) { const b = $('ebg'), w = 108, h = Math.max(60, Math.round(w * from.height / Math.max(1, from.width))), t = document.createElement('canvas'); t.width = w * 3; t.height = h * 3; let g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, w * 3, h * 3); b.width = w; b.height = h; g = b.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(t, 0, 0, w, h); }
+  function shot(from) { // reducir a mitades y volver a crecer a dobles: así queda suave también en Safari, que al estirar de golpe deja cuadros
+    const C = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; return [c, g]; };
+    let c = from, W = from.width, Hh = from.height; const r = Hh / Math.max(1, W); while (W > 150) { W /= 2; const [n, g] = C(W, W * r); g.drawImage(c, 0, 0, n.width, n.height); c = n; }
+    for (const d of [1.1]) { const [n, g] = C(W, W * r); [[0, 0], [-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, d], [-d, d], [d, -d]].forEach(([x, y], i) => { g.globalAlpha = 1 / (i + 1); g.drawImage(c, x, y); if (x || y) { g.globalCompositeOperation = 'destination-over'; g.globalAlpha = 1; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; } }); c = n; }
+    for (let k = 0; k < 2; k++) { W *= 2; const [n, g] = C(W, W * r); g.drawImage(c, 0, 0, n.width, n.height); c = n; }
+    const b = $('ebg'); b.width = c.width; b.height = c.height; b.getContext('2d').drawImage(c, 0, 0); }
   let run = 0, stop = () => {}, skip = null;
   const ease = q => 1 - (1 - Math.min(1, Math.max(0, q))) ** 3;
   function show(o) { // peak, old, first, rec, short, tiles: [valor]

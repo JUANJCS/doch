@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
    Se decide aquí, antes de pintar nada: ?look=3d o ?look=pixel en el enlace manda, luego lo último elegido y, si no hay nada, 3D. */
 (() => {
   let v = '3d'; try { v = localStorage.getItem('ddd-look2') || v; } catch (e) {} const q = new URLSearchParams(location.search).get('look'); if (q === '3d' || q === 'pixel') v = q;
-  const W = window.DochWant = { v, V: '30', files: ['three.min', 'wood-kit', 'wood-people', 'wood-rig', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'skin', 'final', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
+  const W = window.DochWant = { v, V: '31', files: ['three.min', 'wood-kit', 'wood-people', 'wood-rig', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'skin', 'final', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
   for (const f of W.files) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'js/' + f + '.js?v=' + W.V; document.head.append(l); } for (const f of ['caprasimo', 'barlow-condensed-600']) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = 'fonts/' + f + '.woff2'; document.head.append(l); }
 })();
 </script>
