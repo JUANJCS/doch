@@ -1,6 +1,6 @@
 /* Doch! en madera: pinta con three.js el mismo estado que pinta el pixel art. No decide nada del juego */
 (function () {
-  const { T, Kit, cyl, sph, box, tor, rb, doll, A, hash, PI, memo } = window.DochKit, D = window.DochWorld, LW = D.RW / 3;
+  const { T, Kit, cyl, sph, box, tor, rb, doll, far: farDoll, back, lump, A, hash, PI, memo } = window.DochKit, D = window.DochWorld, LW = D.RW / 3;
   const cl = v => Math.max(0, Math.min(1, v)), lerp = (a, b, q) => a + (b - a) * q, ease = q => q * q * (3 - 2 * q), F = () => window.DochSkin.font(), SK = window.DochSkin, ck = k => k[0] + SK.city() + k.slice(1); // cada ciudad tiene su letra, y por eso sus propias texturas
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   let GHO = null, R, MAT, MATC, GLOW, SIGN, GS, CS, cam, G = null, pr = 2, lost = false;
@@ -41,6 +41,7 @@
 
   /* ---------- un escenario: se vacía y se vuelve a poner en cada fotograma ---------- */
   const m4 = new T.Matrix4(), q4 = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), s3 = new T.Vector3(), white = new T.Color('#fff'), col = new T.Color();
+  const FAR = -11; // a partir de aquí, los muñecos del fondo
   class Stage {
     constructor(shadow, far) {
       this.s = new T.Scene(); this.hemi = new T.HemisphereLight('#fff', '#ccc', 1.5); this.sun = new T.DirectionalLight('#fff', 2.4); this.s.add(this.hemi, this.sun, this.sun.target); this.s.background = new T.Color('#a9dbf5'); this.low = new T.Color('#a9dbf5');
@@ -48,11 +49,11 @@
       this.in = new Map(); this.pl = []; this.sp = []; this.np = this.ns = 0; this.pg = new T.PlaneGeometry(1, 1);
     }
     begin() { if (this.gh) for (const l of this.gh.values()) for (const m of l) m.visible = false; for (const e of this.in.values()) e.n = 0; this.np = this.ns = this.nb = 0; if (this.bm) for (const m of this.bm) m.visible = false; }
-    end() { for (const e of this.in.values()) { for (const m of e.m) { m.count = e.n; m.visible = e.n > 0; if (e.n) { m.instanceMatrix.needsUpdate = true; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, e.n * 16); if (m.cd) { m.cd = false; m.instanceColor.needsUpdate = true; } } } } for (let i = this.np; i < this.pl.length; i++) this.pl[i].visible = false; for (let i = this.ns; i < this.sp.length; i++) this.sp[i].visible = false; }
-    grow(e, cap) { for (const m of e.m) { this.s.remove(m); m.dispose(); } const old = e.m; e.cap = cap; e.m = e.g.map(([g, mat, sh], i) => { const m = new T.InstancedMesh(g, mat, cap); m.castShadow = m.receiveShadow = sh; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.array.fill(1); if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); m.instanceColor.array.set(old[i].instanceColor.array); } this.s.add(m); return m; }); }
+    end() { for (const e of this.in.values()) { for (const m of e.m) { m.nn = e.n; m.count = e.so ? 0 : e.n; m.visible = e.n > 0; if (e.n) { m.instanceMatrix.needsUpdate = true; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, e.n * 16); if (m.cd) { m.cd = false; m.instanceColor.needsUpdate = true; } } } } for (let i = this.np; i < this.pl.length; i++) this.pl[i].visible = false; for (let i = this.ns; i < this.sp.length; i++) this.sp[i].visible = false; }
+    grow(e, cap) { for (const m of e.m) { this.s.remove(m); m.dispose(); } const old = e.m; e.cap = cap; e.m = e.g.map(([g, mat, sh], i) => { const m = new T.InstancedMesh(g, mat, cap); m.castShadow = sh && sh !== 2; m.receiveShadow = !!sh; if (sh === 3) { m.receiveShadow = false; m.onBeforeShadow = () => { m.count = m.nn; }; m.onAfterShadow = () => { m.count = 0; }; } m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.array.fill(1); if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); m.instanceColor.array.set(old[i].instanceColor.array); } this.s.add(m); return m; }); }
     // pieza repetible: id, geometría o Kit, sitio, giro, escala y tinte
     put(id, k, x, y, z, ry = 0, s = 1, o) {
-      let e = this.in.get(id); if (!e) { const g = k instanceof Kit ? [k.p.length ? [k.geo(), id === 'sf' || id === 'sc' || id === 'post' ? MATC : MAT, id !== 'balH' && id !== 'cloud'] : null, k.g.length ? [k.glow(), GLOW, false] : null].filter(Boolean) : [[k, MAT, true]]; e = { g, m: [], n: 0, cap: 0 }; this.in.set(id, e); }
+      let e = this.in.get(id); if (!e) { const g = k instanceof Kit ? [k.p.length ? [k.geo(), id === 'sf' || id === 'sc' || id === 'post' ? MATC : MAT, id !== 'balH' && id !== 'cloud'] : null, k.g.length ? [k.glow(), GLOW, false] : null].filter(Boolean) : [[k, MAT, o && o.sh || true]]; e = { g, m: [], n: 0, cap: 0, so: o && o.sh === 3 }; this.in.set(id, e); }
       if (e.n >= e.cap) this.grow(e, Math.max(16, e.cap * 2));
       m4.compose(v3.set(x, y, z), q4.setFromEuler(eu.set(o && o.rx || 0, ry, o && o.rz || 0, 'YXZ')), s3.set(s * (o && o.sx || 1), s * (o && o.sy || 1), s * (o && o.sz || 1))); const c = o && o.c ? col.set(o.c) : white; for (const m of e.m) { m.setMatrixAt(e.n, m4); const a = m.instanceColor.array, i = e.n * 3; if (Math.abs(a[i] - c.r) + Math.abs(a[i + 1] - c.g) + Math.abs(a[i + 2] - c.b) > .002) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; m.cd = true; } } e.n++;
     }
@@ -64,7 +65,12 @@
       this.gh = this.gh || new Map(); let l = this.gh.get(id); if (!l) { const g = this.in.get(id) ? this.in.get(id).g.map(q => q[0]) : [k.geo(), k.glow()].filter(Boolean); l = []; g.forEach((q, i) => { for (const [m, r] of [[GHO[0], 5], [GHO[i ? 2 : 1], 6]]) { const e = new T.Mesh(q, m); e.renderOrder = r; this.s.add(e); l.push(e); } }); this.gh.set(id, l); }
       GHO[1].opacity = GHO[2].opacity = a; for (const m of l) { m.visible = true; m.position.set(x, y, z); } this.ord = 7; for (const q of k.signs || []) { const t = plate(q); this.plane(t, x + q.x, y + q.y, z + q.z, q.h * t.image.width / t.image.height, q.h, 0, q.ry, a); } this.ord = 0;
     }
-    man(set, i, x, y, z, ry = 0, s = .72, rz = 0, c, f = 0) { i = ((i % 10) + 10) % 10; this.put('d' + set + i + f, doll(set, i, false, f, .5), x, y, z, ry, s, rz || c ? { rz, c } : null); }
+    // sh: 2 recibe sombra pero no la hace; 3 solo hace sombra, y en la imagen no se dibuja.
+    // La sombra de cada muñeco la hace una versión sencilla; al fondo, un bulto. De espaldas se saltan las caras que no se ven
+    man(set, i, x, y, z, ry = 0, s = .72, rz = 0, c, f = 0, mob = 0) { // mob: gente del montón ante un local
+      i = ((i % 10) + 10) % 10; const z9 = z < (mob ? -5 : FAR) && s < 1, b = ry === PI, k = z < 0 ? 1 : 0, g = z9 ? farDoll(set, i, f) : doll(set, i, false, f, .5);
+      this.put('d' + set + i + f + (z9 ? 'z' : '') + (b ? 'b' + k : ''), b ? back(g, k) : g, x, y, z, ry, s, { rz, c, sh: 2 }); if (z9 || mob) this.put('lump', lump(), x, y, z, ry, s, { rz, sh: 3 }); else this.put('u' + set + i + f, farDoll(set, i, f), x, y, z, ry, s, { rz, sh: 3 });
+    }
     // los rótulos salen de la niebla a la vez que el suelo y su cartel, nunca antes
     seen(x, y, z) { if (!this.veil) return 1; const f = this.s.fog, d = -v3.set(x, y, z).applyMatrix4(cam.matrixWorldInverse).z, u = cl((d - f.near) / (f.far - f.near)); return 1 - u * u * (3 - 2 * u); }
     plane(t, x, y, z, w, h, rx = 0, ry = 0, op = 1, rz = 0) { op *= this.seen(x, y, z); if (op < .01) return; let m = this.pl[this.np]; if (!m) { m = new T.Mesh(this.pg, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 })); this.pl.push(m); this.s.add(m); } this.np++; m.visible = t.version > 0; m.renderOrder = this.ord || 0; m.material.map = t; m.material.opacity = op; m.position.set(x, y, z); m.rotation.set(rx, ry, rz, 'YXZ'); m.scale.set(w, h, 1); }
@@ -201,13 +207,13 @@
   const S0 = m => { GS.s.remove(m); m.geometry.dispose(); m.material.dispose(); };
   function plan(c) {
     jobC = c; const S = GS, set = D.CITY[c].set, l = [], shop = { W: ['W', 'S'], K: ['K', 'S'], B: ['N', 'B', 'F', 'E', 'G', 'C'], H: ['H', 'X', 'R', 'S'] }[c], mine = { W: ['W'], K: ['K'], B: ['B', 'C', 'F'], H: ['H', 'R'] }[c];
-    const walk = (s, f) => () => { for (let i = 0; i < 10; i++) S.man(s, i, 0, 0, 0, 0, .7, 0, 0, f); }, at = z => z < 0 ? D.CITY[c].mood[0] : D.moodOf(c, z, 0);
+    const walk = (s, f) => () => { for (let i = 0; i < 10; i++) { S.man(s, i, 0, 0, 0, PI, .7, 0, 0, f); S.man(s, i, 0, 0, -1, PI, .7, 0, 0, f); } }, at = z => z < 0 ? D.CITY[c].mood[0] : D.moodOf(c, z, 0);
     l.push(() => D.env(c, -1), () => { ground(14, -30, c, -1, 0); segM[0].live(); }, walk(set, 1), walk(set, 2), () => { ground(14, -8, c, -1, 0); ground(-8, -30, c, -1, 0); });
     l.push(() => { D.stands[c].forEach((k, i) => S.kit('stand' + c + i, k, 0, 0, -6, 0, .74)); S.put('pb', pbK(), 0, 0, 0); S.put('gold', goldK(), 0, 0, 0); S.put('spark', sparkK(), 0, 0, 0); S.put('ring', ringK(), 0, 0, 0); ROLL[c](S, 0, 0, 0); S.put('crown', crownK(), 0, 0, 0); S.put('shot' + c, shotK(c), 0, 0, 0); S.put('chip', chip(), 0, 0, 0); sign(S, 0, 0, 1, { text: '', c: '#888', post: 1 }); });
     l.push(() => { for (const n of [1, 2, 3]) { S.put('fence' + n, STOCK.fence(n), 0, 0, 0); if (c === 'W') S.put('table' + n, STOCK.table(n), 0, 0, 0); if (c === 'B') S.put('rope' + n, STOCK.rope(n), 0, 0, 0); } S.put('exit' + c, exitK(c), 0, 0, 0); if (c === 'K' || c === 'H') S.put('ship', shipK(c), 0, 0, 0); if (c === 'K') S.put('bridgeK', bridgeK(), 0, 0, 0); });
     for (let i = 0; i < 10; i++) l.push(() => { const o = i < 5 ? D.moodOf(c, -1, i) : D.moodOf(c, i - 5, 0); GS.warm = [skyTex(o, view())[1]]; });
     for (let z = 0; z < 5; z++) l.push(() => D.env(c, z), () => { ground(14, -30, c, z, 0); segM[0].live(); }, () => { const f = D.face(c, z); S.kit(f.id, f.kit, 0, 0, -9); if (!z) { S.ghost(f.id, f.kit, 0, 0, -9, .5); S.put('exS', exitS(), 0, 0, -9); } const p = CROSS[c][z]; if (p) S.put('p' + p[2], P_[p[2]](), 0, 0, 0); });
-    for (const s of shop) l.push(() => { for (let i = 0; i < 10; i++) S.man(s, i, 0, 0, 0); });
+    for (const s of shop) l.push(() => { for (let i = 0; i < 10; i++) { S.man(s, i, 0, 0, 0); S.man(s, i, 0, 0, 0, PI); S.man(s, i, 0, 0, -1, PI); } }, () => { for (let i = 0; i < 10; i++) { S.man(s, i, 0, 0, -20); S.man(s, i, 0, 0, -20, PI); } });
     for (const s of mine) if (s !== set) l.push(walk(s, 1), walk(s, 2));
     jobs = l.map((f, i) => () => { // se dibuja de verdad, pero en una esquina de un punto que luego tapa la imagen buena
       clear(); S.light(at(-1)); S.begin(); f(); S.end(); const v = [cam.position.clone(), cam.quaternion.clone()]; S.skyDraw(view()); for (const m of S.warm || []) R.initTexture(m); S.warm = []; flush(99); shade(S); R.setScissorTest(true); R.setScissor(0, 0, 1, 1); R.render(S.s, cam); R.setScissorTest(false); clear(); cam.position.copy(v[0]); cam.quaternion.copy(v[1]);
@@ -238,7 +244,7 @@
       else if (o.k === 'foe') { const x = lx(o.l), table = !G.T.face && o.z >= 0, n = 1 + (o.max < 2000 ? 0 : o.max < 1e5 ? 1 : 2), k = 1 - Math.max(0, o.hp) / o.max; if (!o.fed && (!o.done || o.y > ay - 20)) { const kind = table ? 'table' : G.T.face && o.z >= 0 ? 'rope' : 'fence', j = go && o.hp < o.max && !o.done ? Math.sin(t * 50) * .04 : 0; S.put(kind + n, STOCK[kind](n), x + j, 0, z, 0, 1, { rx: -k * .35, rz: k * .08 }); const s = kind === 'table' ? ['RESERVIERT', 1.02, '#b3261e', 1.3] : kind === 'rope' ? ['PRIVAT', 1.3, '#ffe14a', 1.2] : ['STOP', .95 + n * .4, '#fff', .8]; S.plane(label(s[0], s[2], 0, 256, 64, 52), x + j, s[1], z + .19, s[3], s[3] / 4, -k * .35); S.sprite(count(o, '−' + G.short(Math.ceil(o.hp * G.care())), '#b3261e'), x, 2.5 + (n - 1) * .3, z, 1.5, .66, far(z)); } else if (o.fed) S.put('rubble', memo('rubble', () => { const b = new Kit(); for (let i = 0; i < 7; i++) b.add(box(.45, .1, .16), i % 2 ? '#fff6e6' : '#c98f56', (hash(i) - .5) * 1.5, .07 + hash(i, 1) * .08, (hash(i, 2) - .5) * .8, 0, hash(i, 3) * 6); return b; }), x, 0, z); }
       else if (o.k === 'waiter') { const b = TT[o.z].boat, h = o.hit ? Math.min(1, o.ht * 2.6) : 0, x = X(o.x) + (o.dir || 0) * h * 1.2, y = Math.sin(h * PI) * .8, ry = o.f > 0 ? PI / 2 : -PI / 2, w = o.y * .32, bob = b ? Math.sin(t * 2 + o.v) * .06 : Math.abs(Math.sin(w * 1.5)) * .1; if (b) S.put(o.v < 5 ? 'duck' : 'boatS', P_[o.v < 5 ? 'duck' : 'boatS'](), x, -.3 + bob + y, z, ry, 1.15); else { const [st, i, p] = CROSS[c][o.z], D1 = o.f > 0 ? 1 : -1; if (p === 'rock') { S.put('prock', P_.rock(), x + D1 * .55, .72, z, 0, 1, { rz: -D1 * o.y * .08 }); S.man(st, i, x - D1 * .55, y, z, ry, .8, -D1 * .15); } else { const lift = p === 'bike' ? .3 : 0; S.man(st, i === null ? o.v % 2 : i, x, y + bob + lift, z, ry, .84, h * 1.2); S.put('p' + p, P_[p](), x, y + bob * (p === 'bike' ? 0 : 1), z, ry, .84); } } if (!o.done) S.sprite(count(o, '−' + G.short(Math.ceil(o.n * G.care())), '#b3261e'), x, 2.45, z, 1.5, .66, far(z)); }
       else if (o.k === 'cage' && !o.got) { const x = lx(o.l), n = o.n < 100 ? 4 : o.n < 2000 ? 7 : o.n < 1e5 ? 10 : 13; if (o.z < 0) { const n = D.stands[c], k = o.v % n.length; S.kit('stand' + c + k, n[k], x, 0, z - 1.5, 0, .74); } else { S.man(c === 'W' ? 'S' : TT[o.z].boat ? 'K' : c === 'H' && o.z === 2 ? 'S' : set, c === 'H' && o.z === 2 ? 4 : o.v % 2, x, 0, z - .7, 0, .95); S.put('vbox' + c, memo('vbox' + c, () => { const b = new Kit(); b.add(rb(1, .22, .55, .04), '#c98f56', 0, .78, .55); for (let i = 0; i < 3; i++) b.put(c === 'W' ? A.mug() : A.glass(), -.3 + i * .3, .55, 0, .95, .86); return b; }), x, 0, z - .7, 0, .95); } for (let i = 0; i < n; i++) S.man(set, o.v + i, x + ((i % 4) - 1.5) * .46 + ((i >> 2) % 2) * .2, go * Math.abs(Math.sin(t * 7 + i)) * .14, z + .75 + (i >> 2) * .42, 0, .6); S.sprite(count(o, '+' + G.short(o.n * (1 + G.perk.cage * 2)), '#2f8a48'), x, o.z < 0 ? 3.5 : 2.5, z - .4, 1.6, .7, far(z)); }
-      else if (o.k === 'tent') { const Q = { B: ['N', 'B', 'F', 'E', 'B'], H: ['H', 'H', 'X', 'H', 'H'] }[c], qs = Q ? Q[o.z] : set; for (const q of o.crowd) { const zz = Z(o.y + q.y); if (zz > 9) continue; S.man(qs, q.v + (q.y * 7 | 0), X(q.x), go * (o.on && !o.done ? Math.abs(Math.sin(t * 9 + q.v * 2 + q.y)) * .1 : 0), zz, q.hit > 0 ? 0 : PI, .72, q.hit > 0 ? Math.sign(q.x - G.ax) * -.25 : 0); }
+      else if (o.k === 'tent') { const Q = { B: ['N', 'B', 'F', 'E', 'B'], H: ['H', 'H', 'X', 'H', 'H'] }[c], qs = Q ? Q[o.z] : set; for (const q of o.crowd) { const zz = Z(o.y + q.y); if (zz > 9) continue; S.man(qs, q.v + (q.y * 7 | 0), X(q.x), go * (o.on && !o.done ? Math.abs(Math.sin(t * 9 + q.v * 2 + q.y)) * .1 : 0), zz, q.hit > 0 ? 0 : PI, .72, q.hit > 0 ? Math.sign(q.x - G.ax) * -.25 : 0, 0, 0, 1); }
         const zf = z - .7, a = o.done ? 1 - cl((zf + 1.7) / 2.4) : 1, f = D.face(c, o.z); if (o.done) { o.age = (o.age || 0) + dt; S.put('exit' + c, exitK(c), 0, 0, zf - .1); S.dip = Math.max(S.dip, .5 * (1 - cl(Math.abs(zf + .4) / 4.5))); } if (a > 0) { S.ghost(f.id, f.kit, 0, 0, zf, a); S.ord = 7; S.plane(label(TT[o.z].name, f.s.c, f.s.c === '#ffffff' || f.s.c[1] === 'f' ? 'rgba(30,14,10,.5)' : 'rgba(255,255,255,.35)', 640, 112, 84), 0, f.s.y, zf + f.s.z, f.s.w, f.s.w * 112 / 640, 0, 0, a * (1 - cl((o.age || 0) * 5))); S.ord = 0; if (!o.done && o.hp > 0) { const en = o.on ? o.ok : G.army * G.pushRate() >= o.hp; S.sprite(count(o, G.short(Math.ceil(o.hp)), en ? '#1f7a35' : '#b3261e'), 0, 2.5, z + .4, 2.9, 1.27, far(z)); } } }
       else if (o.k === 'bridge') S.ghost('bridgeK', bridgeK(), 0, 0, z, 1 - cl((z + 9) / 5)); }
     // lo que rueda, con su diana en el suelo
@@ -288,6 +294,7 @@
 
   /* ---------- arranque y ritmo ---------- */
   /* Calidad. Al cargar se pesa la gráfica con una escena como las del juego: si va justa, todo se construye en ligero (LT), con menos caras.
+     Si luego va bien, vuelve a subir: prueba el escalón de encima unos segundos y, si no aguanta, baja y tarda más en volver a probar.
      Jugando, los escalones 0, 1 y 2 solo bajan la nitidez; el 3 fija 30 imágenes por segundo, que se ven mejor que 45 a saltos; el 4, último recurso, cambia las sombras por manchas. */
   const PRS = [1.5, 1.25, 1, 1, .85], cap = i => Math.min(PRS[i], devicePixelRatio || 1), day = () => Math.floor(Date.now() / 864e5), mid = l => l.sort((a, b) => a - b)[l.length >> 1];
   let lev = 0, dts = [], idle = null, base = 0, again = false, fixed = false, LT = false, bad = 0, gpu = 0, shown = 0, lastS = null;
@@ -305,18 +312,23 @@
     for (const e of S.in.values()) for (const m of e.m) { m.geometry.dispose(); m.dispose(); } g.dispose(); if (S.sun.shadow.map) S.sun.shadow.map.dispose(); return best;
   }
   function probe(dt) { if (base || jobs.length || !jobC || covT < 40) return false; if (!idle) { idle = []; return true; } idle.push(dt * 1000); if (idle.length < 14) return true; base = Math.max(6, Math.min(34, mid(idle.slice(3)))); idle = null; dts = []; return false; }
-  const keepQ = () => { try { localStorage.setItem('ddd-q5', lev + '.' + day()); } catch (e) {} };
-  function pace(dt) {
+  let calm = 0, wait = 30, trial = 0, fails = 0, floor = 0; const drops = [0, 0, 0, 0, 0];
+  const keepQ = () => { try { localStorage.setItem('ddd-q6', (fails ? lev : Math.min(lev, 2)) + '.' + day()); } catch (e) {} }; // los 30 por segundo solo se recuerdan si ya se ha probado a subir y no ha aguantado
+  function pace(dt, menu) {
     if (fixed || jobs.length || !(dt > 0) || dt > .4) { dts = []; return; } dts.push(dt * 1000); if (dts.length < 50) return;
-    // que uno de cada cuatro fotogramas llegue tarde ya cuenta como tirones, aunque la mayoría vaya bien. Los tres peores no cuentan. Nunca se vuelve a subir en la misma visita
-    const l = dts.sort((a, b) => a - b).slice(0, 47), slow = l[37] > (half() ? 43 : Math.max(20, (base || 17) * 1.3)); dts = [];
-    bad = slow ? bad + 1 : 0; if (lev < 4 && bad > (lev > 1 ? 1 : 0)) { bad = 0; pr = cap(++lev); keepQ(); }
+    // que uno de cada cuatro fotogramas llegue tarde ya cuenta como tirones, aunque la mayoría vaya bien. Los tres peores no cuentan. 
+    const l = dts.sort((a, b) => a - b).slice(0, 47), slow = l[37] > (half() ? 43 : Math.max(20, (base || 17) * 1.3)); const el = dts.reduce((a, b) => a + b, 0) / 1e3; dts = [];
+    if (slow && trial > 0) { trial = calm = bad = 0; fails++; wait = Math.min(600, wait * 2.5); pr = cap(++lev); keepQ(); return; }
+    bad = slow ? bad + 1 : 0; if (lev < 4 && bad > (lev > 1 ? 1 : 0)) { bad = calm = 0; drops[lev]++; pr = cap(++lev); keepQ(); return; }
+    if (slow) { calm = 0; return; } calm += el; if (trial > 0 && (trial -= el) <= 0) { trial = 0; keepQ(); }
+    // de 30 a 60 por segundo no cambia el tamaño de la imagen y se puede hacer jugando; lo demás, solo en la portada
+    if (!trial && lev > floor && calm > (lev === 3 ? wait : 12) && (lev === 3 || menu && drops[lev - 1] < 2)) { calm = bad = 0; trial = 8; pr = cap(--lev); }
   }
   function init(cv) {
     try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return false; }
      R.localClippingEnabled = true; R.shadowMap.enabled = true; R.info.autoReset = false; R.shadowMap.type = T.PCFShadowMap; materials(); cam = new T.PerspectiveCamera();
-    { let was = 0; try { const [a, b] = (localStorage.getItem('ddd-q5') || '').split('.').map(Number); if (a > 0 && a < 5) was = day() - b < 7 ? a : a - 1; } catch (e) {}
-      const q = new URLSearchParams(location.search).get('q'); pr = cap(0); fit(); if (!q) gpu = weigh(); LT = q ? q === 'light' : gpu > 10 || was > 2; lev = Math.max(was, LT ? 1 : 0, gpu > 32 ? 3 : gpu > 18 ? 2 : 0); pr = cap(lev); window.DochKit.light(LT); }
+    { let was = 0; try { const [a, b] = (localStorage.getItem('ddd-q6') || '').split('.').map(Number); if (a > 0 && a < 5) was = day() - b < (a > 2 ? 1 : 7) ? a : a - 1; } catch (e) {}
+      const q = new URLSearchParams(location.search).get('q'); pr = cap(0); fit(); if (!q) gpu = weigh(); LT = q ? q === 'light' : gpu > 10 || was > 2; floor = Math.max(LT ? 1 : 0, gpu > 32 ? 3 : gpu > 18 ? 2 : 0); lev = Math.max(was, floor); if (was > 2) fails = 1; pr = cap(lev); window.DochKit.light(LT); }
     GS = new Stage(15, 60); if (LT) GS.sun.shadow.mapSize.set(768, 768); GS.skyOn(); GS.s.fog = new T.Fog('#a9dbf5', 34.5, 44); GS.veil = true; GS.sun.position.set(-8, 17, 6); GS.sun.target.position.set(0, 0, -5); CS = new Stage(14, 60); CS.skyOn(); CS.s.fog = new T.Fog('#a9dbf5', 41, 53); CS.sun.position.set(-9, 15, 12);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (api.onlost) api.onlost(); });
     api.fonts = SK.init().then(() => TEX.forEach((q, k) => { if (k[1] === SK.city()) redraw(q); }));

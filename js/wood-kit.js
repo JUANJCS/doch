@@ -164,6 +164,16 @@
   // el mismo muñeco de la portada, sin fundir: con cada pieza en su hueso
   function rigged(set, i) { LQ = LT ? 0 : -1; window.DochKit.few = 0; const k = window.DochKit.person(CAST[set][i], 0, 0); LQ = 0; return k; }
   function doll(set, i, hi, f = 0, lo = 0) { const n = CAST[set].length; i = ((i % n) + n) % n; const id = set + i + (hi ? 'h' : lo ? 'l' + lo : '') + f; let g = DOLL.get(id); if (!g) { LQ = hi ? -1 : lo || 1; window.DochKit.few = LT && !hi ? lo === .5 ? .85 : .62 : 0; const k = window.DochKit.person(CAST[set][i], hi ? 0 : lo === .5 && !LT ? 1 : 2, f); LQ = 0; g = k.geo(); g._glow = k.glow(); DOLL.set(id, g); } return g; }
+  // para el fondo de la calle, donde un muñeco mide lo que un pulgar: menos caras y sin lo que no llega a un píxel
+  function far(set, i, f = 0) { i = ((i % 10) + 10) % 10; const id = set + i + 'z' + f; let g = DOLL.get(id); if (!g) { LQ = 1; window.DochKit.few = LT ? .5 : .6; const k = window.DochKit.person(CAST[set][i], 2, f), b = new T.Box3(), v = new T.Vector3(); window.DochKit.few = LQ = 0; k.p = k.p.filter(q => { q[0].computeBoundingBox(); return b.copy(q[0].boundingBox).applyMatrix4(q[2]).getSize(v).length() > .12; }); g = k.geo(); DOLL.set(id, g); } return g; }
+  // el mismo muñeco visto siempre de espaldas: comparte los vértices y se salta los triángulos que miran hacia el otro lado, que nunca se ven
+  const VIEW = [[], []]; for (const x of [-1, 0, 1]) { for (const [y, z] of [[.22, -1], [.7, -1], [1.7, -1]]) VIEW[0].push([x * .75, y, z]); for (const y of [.2, .66]) VIEW[1].push([x * .34, y, -1]); } // hacia dónde puede quedar la cámara desde el muñeco: cerca, y más allá del grupo
+  function back(g, k = 0) {
+    const id = '_bk' + k; if (g[id]) return g[id]; const p = g.attributes.position.array, x = g.index.array, o = []; for (let i = 0; i < x.length; i += 3) { const a = x[i] * 3, b = x[i + 1] * 3, c = x[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) * -.1; if (VIEW[k].some(q => nx * q[0] + ny * q[1] + nz * q[2] > l)) o.push(x[i], x[i + 1], x[i + 2]); }
+    const n = new T.BufferGeometry(); for (const a in g.attributes) n.setAttribute(a, g.attributes[a]); n.setIndex(new T.BufferAttribute(new x.constructor(o), 1)); n._w = true; return g[id] = n;
+  }
+  // bulto que hace la sombra de los del fondo
+  const lump = () => memo('lump', () => new Kit().add(cyl(.2, .27, .95, 7), '#888', 0, .52, 0).add(sph(.3, 7, 5), '#888', 0, 1.34, 0).geo());
 
   /* ---------- atrezo: cada función devuelve una pieza en el origen, mirando hacia +z ---------- */
   const mk = f => { const m = new Map(); return (...a) => { const k = a.join(); let q = m.get(k); if (!q) { q = new Kit(); f(q, ...a); m.set(k, q); } return q; }; };
@@ -215,5 +225,5 @@
     beetle: mk(b => { b.add(rb(1.6, 1.6, .2, .1), '#fbf1da', 0, 1.5, 0); b.add(sph(.42, 12, 8), '#a5502a', 0, 1.42, .1, 0, 0, 0, .85, 1.15, .4); b.add(sph(.2, 9, 7), '#3a2018', 0, 1.95, .1, 0, 0, 0, 1, .8, .5); b.add(box(.04, .9, .05), '#5a2a16', 0, 1.4, .26); b.add(box(.12, .9, .12), '#a5703c', 0, .4, 0); }),
     stag: mk(b => { b.add(rb(.9, 1.1, .16, .2), '#a5703c', 0, 1.9, 0); b.add(sph(.25, 9, 7), '#8a5a34', 0, 1.8, .2, 0, 0, 0, .9, 1.2, 1); for (const s of [-1, 1]) { b.add(cyl(.04, .05, .7, 5), '#e8dcb8', s * .32, 2.25, .15, 0, 0, -s * .6); b.add(cyl(.03, .04, .35, 5), '#e8dcb8', s * .5, 2.4, .15, 0, 0, s * .3); } })
   };
-  window.DochKit = { light: v => { LT = v; }, HAT0: HAT, ITEM, INK, WH, S1, CAST, T, Kit, cyl, sph, box, tor, rb, doll, rigged, A, hash, PI, memo };
+  window.DochKit = { light: v => { LT = v; }, HAT0: HAT, ITEM, INK, WH, S1, CAST, T, Kit, cyl, sph, box, tor, rb, doll, far, back, lump, rigged, A, hash, PI, memo };
 })();
