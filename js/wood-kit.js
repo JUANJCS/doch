@@ -161,6 +161,8 @@
   CAST.C = CAST.B.map(P => ({ ...P, legs: P.g === 'skirt' || P.g === 'short' ? P.legs && P.g === 'skirt' ? '#17171f' : P.s : '#17171f', legs2: '#17171f', top: '#17171f', skirt: '#1f1f2a', stripe: 0, lapel: 0, coat: P.coat ? 1 : 0, glass: 'dark', arms: P.arms.map(q => q === 'cross' ? 'cross' : 'up'), hold: 0, sleeve: '#17171f' }));
   CAST.R = CAST.H.map((P, i) => { const y = i % 3 ? '#ffd52e' : '#ffc814'; return { legs: '#33507a', top: y, sleeve: y, coat: '#e0a90a', shoe: ['#c8303f', '#2f7a4a', '#33507a'][i % 3], s: P.s, hc: P.hc, hat: ['nerz', y], w: P.w, h: P.h, belly: P.belly, eye: P.eye, mouth: ['O', 'n', 'D', '-', 's'][i % 5], beard: P.beard, beardc: P.beardc, glass: P.glass, arms: i % 5 === 1 ? ['swing', 'up'] : i % 4 === 2 ? ['up', 'up'] : ['swing', 'swing'], hold: i % 5 === 1 ? [, 'umb'] : [], x: (b, q) => { for (let k = 0; k < 3; k++) b.add(sph(.034, 6, 4), '#33507a', 0, .47 + k * .17, q.surf(0, .47 + k * .17) + .008, 0, 0, 0, 1, 1, .6); b.add(rb(.2, .12, .03, .02), '#e8f0f8', 0, q.SH - .2, -q.R - .015); } }; });
   const DOLL = new Map();
+  // el mismo muñeco de la portada, sin fundir: con cada pieza en su hueso
+  function rigged(set, i) { LQ = LT ? 0 : -1; window.DochKit.few = 0; const k = window.DochKit.person(CAST[set][i], 0, 0); LQ = 0; return k; }
   function doll(set, i, hi, f = 0, lo = 0) { const n = CAST[set].length; i = ((i % n) + n) % n; const id = set + i + (hi ? 'h' : lo ? 'l' + lo : '') + f; let g = DOLL.get(id); if (!g) { LQ = hi ? -1 : lo || 1; window.DochKit.few = LT && !hi ? lo === .5 ? .85 : .62 : 0; const k = window.DochKit.person(CAST[set][i], hi ? 0 : lo === .5 && !LT ? 1 : 2, f); LQ = 0; g = k.geo(); g._glow = k.glow(); DOLL.set(id, g); } return g; }
 
   /* ---------- atrezo: cada función devuelve una pieza en el origen, mirando hacia +z ---------- */
@@ -213,5 +215,5 @@
     beetle: mk(b => { b.add(rb(1.6, 1.6, .2, .1), '#fbf1da', 0, 1.5, 0); b.add(sph(.42, 12, 8), '#a5502a', 0, 1.42, .1, 0, 0, 0, .85, 1.15, .4); b.add(sph(.2, 9, 7), '#3a2018', 0, 1.95, .1, 0, 0, 0, 1, .8, .5); b.add(box(.04, .9, .05), '#5a2a16', 0, 1.4, .26); b.add(box(.12, .9, .12), '#a5703c', 0, .4, 0); }),
     stag: mk(b => { b.add(rb(.9, 1.1, .16, .2), '#a5703c', 0, 1.9, 0); b.add(sph(.25, 9, 7), '#8a5a34', 0, 1.8, .2, 0, 0, 0, .9, 1.2, 1); for (const s of [-1, 1]) { b.add(cyl(.04, .05, .7, 5), '#e8dcb8', s * .32, 2.25, .15, 0, 0, -s * .6); b.add(cyl(.03, .04, .35, 5), '#e8dcb8', s * .5, 2.4, .15, 0, 0, s * .3); } })
   };
-  window.DochKit = { light: v => { LT = v; }, HAT0: HAT, ITEM, INK, WH, S1, CAST, T, Kit, cyl, sph, box, tor, rb, doll, A, hash, PI, memo };
+  window.DochKit = { light: v => { LT = v; }, HAT0: HAT, ITEM, INK, WH, S1, CAST, T, Kit, cyl, sph, box, tor, rb, doll, rigged, A, hash, PI, memo };
 })();

@@ -111,6 +111,8 @@
   /* ---------- persona. f: 0 parada, 1 y 2 pasos. Medidas: cadera .5, hombro 1, cabeza 1.36 ---------- */
   function person(P, level, f) {
     lv = level; few = window.DochKit.few || 0; const b = new Kit(), sk = P.s || S1, w = P.w || 1, bel = P.belly || 0, hh = P.h || 0, LEG = .46 + hh * .5, SH = 1 + hh, st = f === 1 ? .17 : f === 2 ? -.17 : 0, R = .265 * w, fem = P.g === 'skirt' || P.g === 'gown', hat = P.hat || [], n = q(22, 10, 8); hx = P.hx || 1; hy = P.hy || 1; Y = 1.355 + hh;
+    const bone = b.bone = [], boneG = b.boneG = [], tag = (n, i, j) => { for (; i < b.p.length; i++) bone[i] = n; for (; j < b.g.length; j++) boneG[j] = n; }; // qué pieza mueve cada hueso (portada)
+    b.joint = { hip: LEG + .03, head: [0, SH + .02, 0], aL: [-R * .62, SH - .125, 0], aR: [R * .62, SH - .125, 0], lL: [-.115 * w, LEG + .03, 0], lR: [.115 * w, LEG + .03, 0] };
     const top = P.top, hipc = P.legs2 || P.legs || top, B0 = P.coat ? .28 : LEG + .02, BR = fem ? R * .92 : R;
     // el cuerpo a cada altura: medio ancho, fondo por delante y por detrás. Los hombros caen hasta el cuello
     const prof = y => { const u = cl((y - B0) / (SH + .03 - B0)), t = cl((u - .6) / .4), g = 1 - .66 * t ** 2.9, k = sin(PI * u ** .85); if (P.coat) { const r = mixn(.38 * w, R * .98, sm(u * 1.5)); return [r * g * 1.03, r * g * .98, r * g * .95]; } const waist = fem ? 1 - .13 * exp(-(((u - .3) / .2) ** 2)) : 1, bust = fem ? .07 * exp(-(((u - .58) / .16) ** 2)) : 0; return [BR * ((fem ? .98 : .98 + .07 * exp(-(((u - .62) / .25) ** 2))) + (bel * .75 + .05) * k) * g * waist, BR * (.9 + (bel * 1.15 + .06) * k + bust) * g * waist, BR * (.88 + (bel * .3 + .03) * k) * g * waist]; };
@@ -124,10 +126,12 @@
     /* piernas y zapatos */
     const bareLeg = P.g === 'leder' || P.g === 'skirt' || P.g === 'short';
     if (P.g !== 'gown') for (const s of [-1, 1]) {
+      const i0 = b.p.length, j0 = b.g.length;
       const z = s * st, x = s * .125 * max(1, w * .95), lift = z < 0 ? .06 : 0, an = [x, .1 + lift, z], hip = [s * .115 * w, LEG + .03, 0], kn = [x * .98, (LEG + .1) / 2 + lift * .6 + .01, z * .55 + .012];
       if (bareLeg) { tube(b, [hip, kn, an], [.088, .07, .064], P.g === 'leder' ? sk : P.legs || sk, q(10, 5, 4), q(6, 2, 2)); if (P.sock) { const t = [mixn(kn[0], an[0], .1), mixn(kn[1], an[1], .1), mixn(kn[2], an[2], .1)]; tube(b, [t, [an[0], (t[1] + an[1]) / 2, (t[2] + an[2]) / 2], an], [.078, .086, .07], P.sock, q(10, 5, 5), q(4, 2, 1), .2); if (!lv) b.add(tor(.076, .018, 7, 18), mix(P.sock, '#8a7a60', .16), t[0], t[1] - .004, t[2], PI / 2); } }
       else tube(b, [hip, kn, [an[0], an[1] - .01, an[2]]], [.122, .104, .098], P.coat ? P.legs || '#3a3a4a' : P.legs || hipc, q(14, 7, 5), q(8, 3, 2), .25);
       const c = P.shoe || '#3a2a22'; b.add(grid((u, v) => { const a = u * PI * 2, t = v * PI, r = sin(t), e = cos(a) * r; return [sin(a) * r * .088 * (1 + .16 * e), max(-.062, cos(t) * (.085 - .022 * e)), e * .15 + .012]; }, q(12, 7, 6), q(7, 4, 3), true), c, x, .064 + lift, z + .042); if (!lv) b.add(grid((u, v, j) => { const a = u * PI * 2, e = cos(a), r = j ? 1.04 : 1; return [sin(a) * .089 * (1 + .16 * e) * r, j ? -.063 : -.042, e * .151 * r + .012]; }, 14, 1, true), mix(c, c === '#fff' ? '#8f93b4' : '#e8d8b8', .35), x, .064 + lift, z + .042);
+      tag(s < 0 ? 'lL' : 'lR', i0, j0);
     }
 
     /* ropa */
@@ -146,7 +150,7 @@
     } else {
       torso(top); if (P.coat) { if (P.coat !== 1) cloth(P.coat, () => B0 + .07, () => B0 + .02, .014); if (lv < 2 && P.coat === 1) cloth(mix(top, '#fff', .12), a => SH + .01 - abs(a) * .1, a => LEG + .34 + abs(a) * .9, .014, -.34, .34, q(12, 6, 4), q(5, 3, 2)); }
       else { const y1 = LEG + .17, lo = LEG - .07; b.add(grid((u, v, j) => { const a = u * PI * 2, m = q(8, 4, 3); if (j === 0) return at(a, y1, -.004); const t = (j - 1) / (m - 1), y = mixn(y1, lo, t), p = at(a, max(y, B0), .014), k = Math.sqrt(1 - max(0, (B0 - y) / (B0 - lo + .004)) ** 2.4); return [p[0] * k, y, p[2] * k]; }, n, q(8, 4, 3), true), hipc);
-        if (P.g === 'leder' || P.g === 'short') for (const s of [-1, 1]) { const z = s * st * .32; tube(b, [[s * .118 * w, LEG + .06, 0], [s * .13 * w, LEG - .04, z * .5], [s * .135 * w, LEG - .135, z]], [.12 * max(1, w * .95), .125 * max(1, w * .95), .13 * max(1, w * .95)], hipc, q(16, 8, 6), q(5, 2, 2), .12); if (!lv) b.add(tor(.126 * max(1, w * .95), .012, 6, 24), P.g === 'leder' ? '#d9b27a' : mix(hipc, '#fff', .3), s * .134 * w, LEG - .125, z, PI / 2); }
+        if (P.g === 'leder' || P.g === 'short') for (const s of [-1, 1]) { const z = s * st * .32, i0 = b.p.length; tube(b, [[s * .118 * w, LEG + .06, 0], [s * .13 * w, LEG - .04, z * .5], [s * .135 * w, LEG - .135, z]], [.12 * max(1, w * .95), .125 * max(1, w * .95), .13 * max(1, w * .95)], hipc, q(16, 8, 6), q(5, 2, 2), .12); if (!lv) b.add(tor(.126 * max(1, w * .95), .012, 6, 24), P.g === 'leder' ? '#d9b27a' : mix(hipc, '#fff', .3), s * .134 * w, LEG - .125, z, PI / 2); tag(s < 0 ? 'lL' : 'lR', i0, b.g.length); }
         if (P.g === 'leder' && !lv) { for (const s of [-1, 1]) ball(b, .016, '#e8d0a0', s * .085, LEG + .13, surf(.085, LEG + .13) + .018); cloth(mix(hipc, '#1a0c10', .18), () => LEG + .145, a => LEG + .0 + a * a * .5, .02, -.3, .3, 12, 5); } }
     }
     const zf = surf(0, LEG + .32) + .005;
@@ -163,12 +167,12 @@
 
     /* brazos: de una pieza, del hombro a la muñeca */
     const G = P.arms || ['swing', 'swing'], ac = P.sleeve || top, wide = 1 + bel * .7, puff = P.bare && P.sleeve;
-    [-1, 1].forEach((s, k) => { const g = G[k], Q = R * wide, a = [s * R * .62, SH - .125, 0]; let el, ha;
+    [-1, 1].forEach((s, k) => { const i0 = b.p.length, j0 = b.g.length, g = G[k], Q = R * wide, a = [s * R * .62, SH - .125, 0]; let el, ha;
       if (g === 'swing') { el = [s * (Q + .085), SH - .31, -s * st * .5 - .01]; ha = [s * (Q + .1), SH - .49, -s * st * 1.2 + .05]; } else if (g === 'up') { el = [s * (R + .15), SH + .04, .03]; ha = [s * (R + .19), SH + .36, .09]; } else if (g === 'wave') { el = [s * (R + .17), SH - .13, .03]; ha = [s * (R + .29), SH + .2, .09]; } else if (g === 'hold') { el = [s * (Q + .08), SH - .33, .08]; ha = [s * (R + .03), SH - .28, max(.35, Q + .1)]; } else if (g === 'hip') { el = [s * (Q + .19), SH - .29, -.05]; ha = [s * (Q + .02), SH - .45, .08]; } else if (g === 'phone') { el = [s * (Q + .08), SH - .33, .2]; ha = [s * .13, SH - .13, surf(0, SH - .2) + .15]; } else if (g === 'cross') { const z = surf(0, SH - .28); el = [s * (Q + .05), SH - .33, z * .72]; ha = [-s * .1, SH - .27 + s * .04, z + .085 + s * .025]; } else { el = [s * (Q + .06), SH - .3, -.12]; ha = [s * .06, SH - .44, -Q - .07]; }
       const m = [mixn(a[0], el[0], .62) + s * .012, mixn(a[1], el[1], .5) + .012, el[2] * .5], C = new T.CatmullRomCurve3([a, m, el, ha].map(p => new T.Vector3(...p)), false, 'centripetal'), cut = (t0, t1, c) => Array.from({ length: c }, (_, i) => C.getPoint(mixn(t0, t1, i / (c - 1))).toArray()), N = q(8, 5, 5), M = q(7, 4, 3);
       if (P.bare) { tube(b, cut(.3, 1, 5), [.068, .06, .054, .047], sk, N, M); if (puff) { tube(b, cut(.06, .5, 4), [.08, .118, .122, .075], ac, N + q(3, 1, 0), M, .5); if (!lv) { const p = C.getPoint(.5), t = C.getTangent(.5); b.limb([p.x, p.y, p.z], [p.x + t.x * .022, p.y + t.y * .022, p.z + t.z * .022], .076, mix(ac, '#c8a888', .25), .076, 16); } } else tube(b, cut(.02, .46, 4), [.09, .094, .086, .083], ac, N, M, .2); }
       else { tube(b, cut(.02, .97, 6), [.088, .092, .08, .074, .066, .066], ac, N, M, .3); if (!lv) { const p = C.getPoint(.9), t = C.getTangent(.94); b.limb([p.x, p.y, p.z], [p.x + t.x * .045, p.y + t.y * .045, p.z + t.z * .045], .074, mix(ac, '#1a0c10', .1), .074, 16); } }
-      const hc = P.glove || sk, d = C.getTangent(1); ball(b, .067, hc, ha[0] + d.x * .03, ha[1] + d.y * .03, ha[2] + d.z * .03, 1, 1.08, 1); if (lv < 2) lock(b, [[ha[0], ha[1], ha[2]], [ha[0] - s * .045 + d.x * .03, ha[1] + d.y * .04 + .012, ha[2] + .05 + d.z * .03]], [.028, .026], hc); const it = P.hold && P.hold[k]; if (it) (IT[it] || ITEM[it])(b, ha, s); });
+      const hc = P.glove || sk, d = C.getTangent(1); ball(b, .067, hc, ha[0] + d.x * .03, ha[1] + d.y * .03, ha[2] + d.z * .03, 1, 1.08, 1); if (lv < 2) lock(b, [[ha[0], ha[1], ha[2]], [ha[0] - s * .045 + d.x * .03, ha[1] + d.y * .04 + .012, ha[2] + .05 + d.z * .03]], [.028, .026], hc); const it = P.hold && P.hold[k]; if (it) (IT[it] || ITEM[it])(b, ha, s); tag(s < 0 ? 'aL' : 'aR', i0, j0); });
 
     /* cuello y cabeza */
     const covered = /helm|horned|nerz|croc|bee|tiger|chick|scarf|towel/.test(hat[0]), helm = /helm|horned/.test(hat[0]), face = P.mask || sk; tube(b, [[0, SH - .05, 0], [0, SH + .05, 0], [0, Y - .16, .005]], [.1, .088, .095], mix(sk, '#7a2a18', .09), q(16, 7, 6), 3, .1); const p0 = b.p.length; let rest = -1;
@@ -204,7 +208,7 @@
     if (hat[0]) HAT[hat[0]](b, hat[1]);
     // la cámara mira desde arriba: la cabeza se levanta un poco hacia ella, con todo lo que lleva puesto
     const p1 = b.p.length; if (P.x) P.x(b, { SH, Y, R: R * .94, LEG, n, sk, zf, rad, surf, sk: skirt, skirtR: y => rh });
-    const tilt = new T.Matrix4().makeTranslation(0, Y - .24, 0).multiply(new T.Matrix4().makeRotationX(-q(.27, .17, .17))).multiply(new T.Matrix4().makeTranslation(0, .24 - Y, 0)); b.p.forEach((k, i) => { const e = k[2].elements; if (i >= p0 && i !== rest && (i < p1 || e[13] > Y - .2 && Math.hypot(e[12], e[14]) < .6)) k[2].premultiply(tilt); }); return b;
+    const tilt = new T.Matrix4().makeTranslation(0, Y - .24, 0).multiply(new T.Matrix4().makeRotationX(-q(.27, .17, .17))).multiply(new T.Matrix4().makeTranslation(0, .24 - Y, 0)); b.p.forEach((k, i) => { const e = k[2].elements; if (i >= p0 && i !== rest && (i < p1 || e[13] > Y - .2 && Math.hypot(e[12], e[14]) < .6)) { k[2].premultiply(tilt); bone[i] = 'head'; } else if (i === rest) bone[i] = 'head'; }); return b;
   }
   const oval0 = (b, x, y, z, c) => ball(b, .03, c, x, y, z, 1.25, .85, .3);
 
