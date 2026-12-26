@@ -239,7 +239,7 @@
       clear(); S.light(at(-1)); S.begin(); f(); S.sprite(blank(), 0, 1, -3, .1, .1); S.end(); const v = [cam.position.clone(), cam.quaternion.clone()]; S.skyDraw(view()); for (const m of S.warm || []) R.initTexture(m); S.warm = []; flush(99); shade(S); R.shadowMap.needsUpdate = true; R.setScissorTest(true); R.setScissor(0, 0, 1, 1); R.render(S.s, cam); R.setScissorTest(false); clear(); cam.position.copy(v[0]); cam.quaternion.copy(v[1]);
     });
   }
-  function work(c, every) { if (jobC !== c) { if (dwell++ < 24 && !rush && every < 30) return; city(c); plan(c); } dwell = 0; if (!jobs.length || tick - jobAt < every) return; jobAt = tick; const t = performance.now(), max = every >= 30 ? 0 : still.matches ? 60 : rush ? 45 : 6; do { jobs.shift()(); moodQ = ''; } while (jobs.length && performance.now() - t < max); }
+  function work(c, every) { if (jobC !== c) { if (dwell++ < 24 && !rush && every < 30) return; city(c); plan(c); } dwell = 0; if (!jobs.length || tick - jobAt < every) return; jobAt = tick; const t = performance.now(), max = every >= 30 ? 0 : still.matches ? 60 : rush ? 45 : 6; do { try { jobs.shift()(); } catch (e) { console.error(e); R.setScissorTest(false); clear(); } moodQ = ''; } while (jobs.length && performance.now() - t < max); } // si un paso falla, la imagen de este fotograma se dibuja igual
   // cámara fija: ni sigue a la cola ni tiembla
   function view() {
     const bar = 86, hh = VH - bar; cam.position.set(0, 9.6, 14.2); cam.lookAt(0, 0, -5.6); cam.updateMatrixWorld(true);
