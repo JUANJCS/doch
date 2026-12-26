@@ -2140,7 +2140,8 @@ const PERK=[
 ];
 const PIC={k:'#33201a',y:'#f2b632',l:'#ffe08a',o:'#b8763a',r:'#cc4a3c',w:'#fdf8ea',g:'#a5977c',n:'#8a5630'};
 PERK.forEach(q=>q[3]=sprite(q[3],PIC));
-const stake=()=>part(share()), gates1=q=>Math.max(1,Math.round(stake()*q)), win=o=>(hot()?2:1)*Math.round(stake()*(o.gold?RATE.gold:1)*(o.again?RATE.again:1)*(1+perk.loot*V.loot)), risk=o=>Math.max(1,Math.round(stake()*(o.gold?RATE.goldRisk:1)*(1+forts*ECO.risk)*care()));
+let lift=0,leg=5; // lo mínimo que vale una puerta para que acertarlo todo baste para el siguiente local, aunque se entre justo de amigos
+const stake=()=>part(share()), gates1=q=>Math.max(1,Math.round(stake()*q)), win=o=>(hot()?2:1)*Math.round(Math.max(stake(),lift)*(o.gold?RATE.gold:1)*(o.again?RATE.again:1)*(1+perk.loot*V.loot)), risk=o=>Math.max(1,Math.round(Math.max(stake(),lift)*(o.gold?RATE.goldRisk:1)*(1+forts*ECO.risk)*care()));
 const cost=o=>perk.shield?0:Math.min(risk(o),army-1);
 const pushRate=()=>1*(1+perk.fire*V.fire);
 const V={fire:.2,loot:.5,medic:.35,cage:2,now:.3,shield:3};
@@ -2192,12 +2193,12 @@ function spawn(){
   }else{
     const k=forts+1,hp=Math.round(HPF(k)),z=order[forts%order.length];
     objs.push({k:'tent',y:y-20,z,hp,max:hp,pt:0,crowd:mass(),shot:0});segs.push({y:y-20,z});
-    kind='perk';toNext=170*far;inside=T.tents[z].boat?5:3;untilFort=2+rnd(2)+inside;goldAt=1+rnd(untilFort-1);newTheme(k);
+    kind='perk';toNext=170*far;inside=T.tents[z].boat?5:3;untilFort=2+rnd(2)+inside;goldAt=1+rnd(untilFort-1);leg=untilFort;newTheme(k);
   }
 }
 function begin(){
   $('pb').className='';rows();
-  chance=1;jar=0;goal=3;jarT=0;deck={live:0,on:0,x:0,y:0,z:0,spin:0,tilt:0};ended=false;
+  chance=1;jar=0;goal=3;jarT=0;lift=0;deck={live:0,on:0,x:0,y:0,z:0,spin:0,tilt:0};ended=false;
   objs=[];falls=[];bits=[];pops=[];shots=[];fire=0;men=[];back=[];seen=[];miss={};bag=[];balls=[];conf=[];streak=0;perk={fire:0,shield:0,loot:0,cage:0,medic:0};forts=right=gates=0;untilFort=5;goldAt=2;kind='gate';toNext=0;segs=[{y:9999,z:-1,n:0}];inside=0;dead=0;ease=1;
   bye=0;order=mix([0,1,2,3,4]);newTheme(0);warmup();army=1;ax=tx=laneX(1);vx=0;sync();men.forEach(m=>m.y+=70);
   $('start').hidden=$('end').hidden=true;$('word').hidden=false;$('say').textContent='';S='go';$('lvl').textContent='Level 1';bad=broke=0;jolt=hurt=0;props=[];ouch=null;hold=null;fest=false;trail=[];flow=1;document.activeElement.blur();paused=false;wait3=0;$('pause').hidden=true;$('pb').hidden=false;
@@ -2403,7 +2404,7 @@ function step(d){
   tellNext();if(sayT>0){sayT-=d;sayY-=7*d;const e=$('say'),u=U;e.style.top=(DochLook.on?sayTop():BAR+Math.max(4,sayY-(T.id?14:0))*u)+'px';e.style.opacity=Math.min(1,sayT*4);if(sayT<=0)e.textContent=''}
 }
 function enter(o){
-  o.done=1;o.fade=1;forts++;{const n=T.tents[o.z].name;went.push(spots.has(n)?n:n+'*',n);spots.add(n);if(rec&&forts===rec+1)toasts.push('Your best level yet!');else if(rec>1&&forts===rec)toasts.push('One more\nfor a new best');reached()}if(T.tents[o.z].boat)deck={live:1,on:1,z:o.z,x:L+BW/2,y:o.y-62,spin:0,tilt:0};perk={fire:0,shield:0,loot:0,cage:0,medic:0};const e=$('say');e.className='';e.style.color='';e.textContent=`Level ${forts+1}\n${T.txt.news[lvl()]||'Faster and fuller'}`+(T.trio&&!(T.mixAt&&lvl()>=T.mixAt)?'\n'+trio.join(', '):'');$('lvl').textContent='Level '+(forts+1);sayT=sayMax=2.6;sayY=Math.min(56,AY()-120);shake=.2;
+  o.done=1;o.fade=1;forts++;lift=Math.max(0,(need()-army)*1.2/(leg-1+RATE.gold));{const n=T.tents[o.z].name;went.push(spots.has(n)?n:n+'*',n);spots.add(n);if(rec&&forts===rec+1)toasts.push('Your best level yet!');else if(rec>1&&forts===rec)toasts.push('One more\nfor a new best');reached()}if(T.tents[o.z].boat)deck={live:1,on:1,z:o.z,x:L+BW/2,y:o.y-62,spin:0,tilt:0};perk={fire:0,shield:0,loot:0,cage:0,medic:0};const e=$('say');e.className='';e.style.color='';e.textContent=`Level ${forts+1}\n${T.txt.news[lvl()]||'Faster and fuller'}`+(T.trio&&!(T.mixAt&&lvl()>=T.mixAt)?'\n'+trio.join(', '):'');$('lvl').textContent='Level '+(forts+1);sayT=sayMax=2.6;sayY=Math.min(56,AY()-120);shake=.2;
   burst(L+BW/2,o.y,50,['#f2b632','#fff6c8','#fdf8ea','#b4cbdb'],BW);
 }
 
