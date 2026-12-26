@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
    Se decide aquí, antes de pintar nada: ?look=3d o ?look=pixel en el enlace manda, luego lo último elegido y, si no hay nada, 3D. */
 (() => {
   let v = '3d'; try { v = localStorage.getItem('ddd-look2') || v; } catch (e) {} const q = new URLSearchParams(location.search).get('look'); if (q === '3d' || q === 'pixel') v = q;
-  const W = window.DochWant = { v, V: '31', files: ['three.min', 'wood-kit', 'wood-people', 'wood-rig', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'skin', 'final', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
+  const W = window.DochWant = { v, V: '32', files: ['three.min', 'wood-kit', 'wood-people', 'wood-rig', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'skin', 'final', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
   for (const f of W.files) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'js/' + f + '.js?v=' + W.V; document.head.append(l); } for (const f of ['caprasimo', 'barlow-condensed-600']) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = 'fonts/' + f + '.woff2'; document.head.append(l); }
 })();
 </script>
@@ -290,7 +290,7 @@ window.DochLook = (() => {
     try {
       if (!ready) { await (files = files || Promise.all(W.files.map(load))); if (me !== turn) return; if (!DochWood.init($('c3'))) throw 0; DochWood.onlost = () => { if (L.on) retro('3D stopped, so this is the retro look.'); }; ready = true; await Promise.race([DochWood.fonts, new Promise(ok => setTimeout(ok, 2500))]); if (me !== turn) return; }
       if (DochWood.lost) throw 0; show(true); DochWood.rush(true); const t0 = performance.now();
-      while (me === turn && !DochWood.ready(DochCover.city()) && performance.now() - t0 < 6000) await new Promise(requestAnimationFrame);
+      while (me === turn && !DochWood.open(DochCover.city()) && performance.now() - t0 < 6000) await new Promise(requestAnimationFrame);
       if (me !== turn) return; DochWood.rush(false); L.busy = false; if (save) keep(v); face(); hold(false);
     } catch (e) { if (me === turn) { files = null; retro('3D doesn\u2019t work here, so this is the retro look.'); } }
   };

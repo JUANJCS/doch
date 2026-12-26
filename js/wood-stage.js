@@ -1,6 +1,6 @@
 /* Doch! en 3D: herramientas para montar sitios. Suelos dibujados, rótulos, gente, cuerdas, focos y fachadas */
 (function () {
-  const { T, Kit, cyl, sph, box, tor, rb, doll, A, hash, PI, memo } = window.DochKit, D = window.DochWorld, PER = D.PER, RW = D.RW, HALF = D.HALF;
+  const { T, Kit, cyl, sph, box, tor, rb, doll, A, hash, PI, memo, has } = window.DochKit, D = window.DochWorld, PER = D.PER, RW = D.RW, HALF = D.HALF;
   const mood = (sky, sun, si, hs, hg, hi) => ({ sky, sun, si, hs, hg, hi });
   const K1 = f => { const m = new Map(); return (...a) => { const k = a.join(); let q = m.get(k); if (!q) { q = new Kit(); m.set(k, q); f(q, ...a); } return q; }; };
   // los rótulos de una pieza viajan con ella cuando se mete dentro de otra
@@ -50,7 +50,7 @@
   const beams = cs => (S, z, t, inside) => { for (let i = 0; i < 6; i++) { const Z = z - (i + .5) * PER / 6; if (inside(Z) && Z < -9) S.beam(beamK(), (i % 2 ? 1 : -1) * 4.2, 8, Z, Math.sin(t * 1.3 + i * 2) * .5 + (i % 2 ? -.35 : .35), Math.sin(t * .9 + i) * .3, cs[i % cs.length]); } };
   const DOOR = 3.5, wings = (b, c, h, t, d = 1.2) => { for (const s of [-1, 1]) b.add(box(10, h, d), c, s * (HALF + 5.35), h / 2, 0); b.add(box(RW + .8, h - DOOR, d), c, 0, DOOR + (h - DOOR) / 2, 0); if (t) { b.add(box(RW + 1, .26, .36), t, 0, DOOR, .62); for (const s of [-1, 1]) b.add(box(.32, DOOR, .36), t, s * (HALF + .26), DOOR / 2, .62); } };
   const row = (b, y, z, x0, x1, n, cols, r = .11) => { for (let i = 0; i < n; i++) b.lit(sph(r, 6, 4), cols[i % cols.length], x0 + (x1 - x0) * i / (n - 1), y, z); };
-  const cut = k => { const n = 4, l = Array.from({ length: n }, () => new Kit()); for (const q of k.p) l[Math.max(0, Math.min(n - 1, Math.floor(-q[2].elements[14] / PER * n)))].p.push(q); return l.filter(q => q.p.length).map(q => { const g = q.geo(); g.computeBoundingBox(); return { g, a: g.boundingBox.min.z, b: g.boundingBox.max.z }; }); }; // en rodajas, para no dibujar lo que queda fuera
+  const slices = k => { const n = 4, l = Array.from({ length: n }, () => new Kit()); for (const q of k.p) l[Math.max(0, Math.min(n - 1, Math.floor(-q[2].elements[14] / PER * n)))].p.push(q); return l.filter(q => q.p.length); }, slab = q => { const g = q.geo(); g.computeBoundingBox(); return { g, a: g.boundingBox.min.z, b: g.boundingBox.max.z }; }, cut = k => slices(k).map(slab); // en rodajas, para no dibujar lo que queda fuera
   const pack = p => ({ parts: cut(p.k), glow: p.k.glow(), tex: p.tex, signs: p.k.signs || [], live: p.live });
   /* ---------- tejados: la fachada con su perfil es fina y detrás va un tejado de verdad ---------- */
   const prism = (w, h, d) => memo('pr' + [w, h, d], () => { const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0); const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; });
@@ -70,6 +70,9 @@
   const PIECE = {}; // piezas que comparten varias ciudades
   const city = (c, o) => { const b = { ...D }, on = q => q === c; // cambia una ciudad entera sin tocar las demás
     D.env = (q, z) => !on(q) ? b.env(q, z) : memo('env2' + c + z, () => { const p = new Place(); o.site[z](p); return { ...pack(p), edge: p.edge || o.edge }; });
+    // lo mismo, en pasos cortos, para no parar la portada mientras se prepara
+    D.envSteps = (q, z) => { if (!on(q)) return b.envSteps(q, z); const id = 'env2' + c + z; let p, l, r = [], glow; const go = f => () => { if (!has(id)) f(); };
+      return [go(() => { p = new Place(); o.site[z](p); }), ...[0, 1, 2, 3].map(i => go(() => { l = l || slices(p.k); if (l[i]) r.push(slab(l[i])); })), go(() => { glow = p.k.glow(); }), () => { memo(id, () => ({ parts: r, glow, tex: p.tex, signs: p.k.signs || [], live: p.live, edge: p.edge || o.edge })); p = l = null; }]; };
     D.moodOf = (q, z, n) => !on(q) ? b.moodOf(q, z, n) : z < 0 ? o.street(n) : o.mood[z];
     D.face = (q, z) => !on(q) ? b.face(q, z) : memo('face2' + c + z, () => { const k = new Kit(), s = o.face[z](k); return { id: 'face2' + c + z, kit: k, s }; });
     D.skyline = q => !on(q) ? b.skyline(q) : memo('sky2' + c, () => { const p = new Place(); o.skyline(p); return pack(p); });

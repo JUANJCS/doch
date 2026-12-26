@@ -1,7 +1,7 @@
 /* Doch! en madera: piezas torneadas, muñecos y decorados. Solo dibuja; las reglas viven en index.html */
 (function () {
   const T = window.THREE, PI = Math.PI, hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s); };
-  const cache = new Map(), memo = (k, f) => { let g = cache.get(k); if (!g) cache.set(k, g = f()); return g; };
+  const cache = new Map(), memo = (k, f) => { let g = cache.get(k); if (!g) cache.set(k, g = f()); return g; }, has = k => cache.has(k), forget = k => { const g = cache.get(k); cache.delete(k); return g; };
   let LQ = 0, LT = false; // LT: versión ligera, la misma escena con menos caras; se decide al cargar, antes de construir nada
   const qs = (n, lo) => { const q = LQ < 0 ? (LT ? n : Math.round(n * 1.4)) : LQ ? Math.max(lo, Math.round(n * (LQ > .5 ? .55 : .7))) : n; return LT && !LQ && q > 6 ? Math.max(6, Math.round(q * .62)) : q; }; // menos lados para quien está lejos
   const cyl = (a, b, h, s0 = 14, o = false, t0 = 0, t1 = PI * 2, s = qs(s0, 4)) => memo('c' + [a, b, h, s, o, t0, t1], () => new T.CylinderGeometry(a, b, h, s, 1, o, t0, t1));
@@ -19,6 +19,7 @@
     for (let i = 0; i < n; i += 3) { const a = id(x ? x.getX(i) : i), b = id(x ? x.getX(i + 1) : i + 1), c = id(x ? x.getX(i + 2) : i + 2); if (a !== b && b !== c && a !== c) f.push(a, b, c); }
     return g._ix = { p, l, k, v, f };
   }
+  const TINY = .16; // radio por debajo del cual una pieza no hace sombra propia
   class Kit {
     constructor() { this.p = []; this.g = []; }
     _(list, geo, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) { M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), Sc.set(sx, sy, sz)); list.push([geo, col === null ? null : new T.Color(col), M.clone()]); return this; }
@@ -28,10 +29,11 @@
     doll(geo, x, z, ry = 0, s = 1, y = 0) { return this.add(geo, null, x, y, z, 0, ry, 0, s); }
     bake(list) {
       // las piezas comparten vértices: mismo dibujo con muchas menos cuentas para la gráfica, en la imagen y en las sombras
-      let n = 0, t = 0; const src = list.map(([g, c, m]) => { const q = weld(g); n += q.v.length; t += q.f.length; return [q, c, m]; });
+      let n = 0, t = 0; const all = list.map(([g, c, m]) => { const q = weld(g); n += q.v.length; t += q.f.length; if (!g.boundingSphere) g.computeBoundingSphere(); return [q, c, m, g.boundingSphere.radius * m.getMaxScaleOnAxis() > TINY]; });
+      const src = all.filter(q => q[3]), big = src.reduce((a, q) => a + q[0].f.length, 0); for (const q of all) if (!q[3]) src.push(q); // lo diminuto va al final: se dibuja, pero no hace sombra
       const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint16Array(n * 4).fill(65535), X = n > 65535 ? new Uint32Array(t) : new Uint16Array(t), nm = new T.Matrix3(), v = new T.Vector3(); let o = 0, e = 0;
       for (const [q, c, m] of src) { const { p, l, k } = q, o0 = o; for (const i of q.f) X[e++] = o0 + i; nm.getNormalMatrix(m); for (const i of q.v) { v.fromBufferAttribute(p, i).applyMatrix4(m); P[o * 3] = v.x; P[o * 3 + 1] = v.y; P[o * 3 + 2] = v.z; v.fromBufferAttribute(l, i).applyMatrix3(nm).normalize(); N[o * 4] = Math.round(v.x * 127); N[o * 4 + 1] = Math.round(v.y * 127); N[o * 4 + 2] = Math.round(v.z * 127); if (c) { C[o * 4] = c.r * 65535 + .5; C[o * 4 + 1] = c.g * 65535 + .5; C[o * 4 + 2] = c.b * 65535 + .5; } else if (k) { C[o * 4] = k.getX(i) * 65535 + .5; C[o * 4 + 1] = k.getY(i) * 65535 + .5; C[o * 4 + 2] = k.getZ(i) * 65535 + .5; } o++; } }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setIndex(new T.BufferAttribute(X, 1)); g._w = true; return g; // compacto: 24 bytes por vértice
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setIndex(new T.BufferAttribute(X, 1)); g._w = true; if (big < t) g._cast = big; return g; // compacto: 24 bytes por vértice
     }
     geo() { return this.bake(this.p); }
     glow() { return this.g.length ? this.bake(this.g) : null; }
@@ -163,9 +165,10 @@
   const DOLL = new Map();
   // el mismo muñeco de la portada, sin fundir: con cada pieza en su hueso
   function rigged(set, i) { LQ = LT ? 0 : -1; window.DochKit.few = 0; const k = window.DochKit.person(CAST[set][i], 0, 0); LQ = 0; return k; }
-  function doll(set, i, hi, f = 0, lo = 0) { const n = CAST[set].length; i = ((i % n) + n) % n; const id = set + i + (hi ? 'h' : lo ? 'l' + lo : '') + f; let g = DOLL.get(id); if (!g) { LQ = hi ? -1 : lo || 1; window.DochKit.few = LT && !hi ? lo === .5 ? .85 : .62 : 0; const k = window.DochKit.person(CAST[set][i], hi ? 0 : lo === .5 && !LT ? 1 : 2, f); LQ = 0; g = k.geo(); g._glow = k.glow(); DOLL.set(id, g); } return g; }
+  const wrap = (set, i) => { const n = CAST[set].length; return ((i % n) + n) % n; }; // no todos los grupos tienen diez
+  function doll(set, i, hi, f = 0, lo = 0) { i = wrap(set, i); const id = set + i + (hi ? 'h' : lo ? 'l' + lo : '') + f; let g = DOLL.get(id); if (!g) { LQ = hi ? -1 : lo || 1; window.DochKit.few = LT && !hi ? lo === .5 ? .85 : .62 : 0; const k = window.DochKit.person(CAST[set][i], hi ? 0 : lo === .5 && !LT ? 1 : 2, f); LQ = 0; g = k.geo(); g._glow = k.glow(); DOLL.set(id, g); } return g; }
   // para el fondo de la calle, donde un muñeco mide lo que un pulgar: menos caras y sin lo que no llega a un píxel
-  function far(set, i, f = 0) { i = ((i % 10) + 10) % 10; const id = set + i + 'z' + f; let g = DOLL.get(id); if (!g) { LQ = 1; window.DochKit.few = LT ? .5 : .6; const k = window.DochKit.person(CAST[set][i], 2, f), b = new T.Box3(), v = new T.Vector3(); window.DochKit.few = LQ = 0; k.p = k.p.filter(q => { q[0].computeBoundingBox(); return b.copy(q[0].boundingBox).applyMatrix4(q[2]).getSize(v).length() > .12; }); g = k.geo(); DOLL.set(id, g); } return g; }
+  function far(set, i, f = 0) { i = wrap(set, i); const id = set + i + 'z' + f; let g = DOLL.get(id); if (!g) { LQ = 1; window.DochKit.few = LT ? .5 : .6; let k; try { k = window.DochKit.person(CAST[set][i], 2, f); } finally { window.DochKit.few = LQ = 0; } const b = new T.Box3(), v = new T.Vector3(); k.p = k.p.filter(q => { q[0].computeBoundingBox(); return b.copy(q[0].boundingBox).applyMatrix4(q[2]).getSize(v).length() > .12; }); g = k.geo(); DOLL.set(id, g); } return g; }
   // el mismo muñeco visto siempre de espaldas: comparte los vértices y se salta los triángulos que miran hacia el otro lado, que nunca se ven
   const VIEW = [[], []]; for (const x of [-1, 0, 1]) { for (const [y, z] of [[.22, -1], [.7, -1], [1.7, -1]]) VIEW[0].push([x * .75, y, z]); for (const y of [.2, .66]) VIEW[1].push([x * .34, y, -1]); } // hacia dónde puede quedar la cámara desde el muñeco: cerca, y más allá del grupo
   function back(g, k = 0) {
@@ -230,5 +233,5 @@
     beetle: mk(b => { b.add(rb(1.6, 1.6, .2, .1), '#fbf1da', 0, 1.5, 0); b.add(sph(.42, 12, 8), '#a5502a', 0, 1.42, .1, 0, 0, 0, .85, 1.15, .4); b.add(sph(.2, 9, 7), '#3a2018', 0, 1.95, .1, 0, 0, 0, 1, .8, .5); b.add(box(.04, .9, .05), '#5a2a16', 0, 1.4, .26); b.add(box(.12, .9, .12), '#a5703c', 0, .4, 0); }),
     stag: mk(b => { b.add(rb(.9, 1.1, .16, .2), '#a5703c', 0, 1.9, 0); b.add(sph(.25, 9, 7), '#8a5a34', 0, 1.8, .2, 0, 0, 0, .9, 1.2, 1); for (const s of [-1, 1]) { b.add(cyl(.04, .05, .7, 5), '#e8dcb8', s * .32, 2.25, .15, 0, 0, -s * .6); b.add(cyl(.03, .04, .35, 5), '#e8dcb8', s * .5, 2.4, .15, 0, 0, s * .3); } })
   };
-  window.DochKit = { light: v => { LT = v; }, HAT0: HAT, ITEM, INK, WH, S1, CAST, T, Kit, cyl, sph, box, tor, rb, doll, far, back, lump, rigged, A, hash, PI, memo };
+  window.DochKit = { has, forget, wrap, light: v => { LT = v; }, HAT0: HAT, ITEM, INK, WH, S1, CAST, T, Kit, cyl, sph, box, tor, rb, doll, far, back, lump, rigged, A, hash, PI, memo };
 })();

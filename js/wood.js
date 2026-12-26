@@ -1,6 +1,6 @@
 /* Doch! en madera: pinta con three.js el mismo estado que pinta el pixel art. No decide nada del juego */
 (function () {
-  const { T, Kit, cyl, sph, box, tor, rb, doll, far: farDoll, back, lump, A, hash, PI, memo } = window.DochKit, D = window.DochWorld, LW = D.RW / 3;
+  const { T, Kit, cyl, sph, box, tor, rb, doll, far: farDoll, back, lump, A, hash, PI, memo, forget, wrap } = window.DochKit, D = window.DochWorld, LW = D.RW / 3;
   const cl = v => Math.max(0, Math.min(1, v)), lerp = (a, b, q) => a + (b - a) * q, ease = q => q * q * (3 - 2 * q), F = () => window.DochSkin.font(), SK = window.DochSkin, ck = k => k[0] + SK.city() + k.slice(1); // cada ciudad tiene su letra, y por eso sus propias texturas
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   let GHO = null, R, MAT, MATC, GLOW, SIGN, GS, CS, cam, G = null, pr = 2, lost = false;
@@ -31,6 +31,7 @@
   // cifra que cambia mientras se empuja: una sola textura por objeto, repintada como mucho cada pocos fotogramas
   const count = (o, s, bg) => { if (o._s === undefined) o._s = slotN++ % 24; const k = 'n' + o._s, t = tex(k, 256, 112, pillP(s, bg, '#fff', '#fff6e6')), q = TEX.get(ck(k)); t.generateMipmaps = false; t.minFilter = T.LinearFilter; if (q.own !== o || q.bg !== bg || q.sig !== s && tick - q.at >= 5) { q.own = o; q.bg = bg; q.sig = s; q.at = tick; q.paint = pillP(s, bg, '#fff', '#fff6e6'); redraw(q); } return t; };
   const outline = (s, c, e, w = 360, z = 110) => tex('o' + [s, c, e, w], w, 160, (g, W, H) => { g.font = `700 ${z}px ${F()}`; const m = g.measureText(s).width, q = m > W - 30 ? z * (W - 30) / m : z; g.font = `700 ${q}px ${F()}`; g.lineWidth = q * .2; g.strokeStyle = e; g.strokeText(s, W / 2, H / 2 + 6); g.fillStyle = c; g.fillText(s, W / 2, H / 2); });
+  const blank = () => tex('blank', 4, 4, () => {}); // para compilar el dibujo de los letreros sueltos antes de jugar
   const cross = () => tex('cross', 128, 128, g => { g.lineCap = 'round'; for (const [c, w] of [['#5a0d10', 30], ['#fff2dc', 17]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(26, 26); g.lineTo(102, 102); g.moveTo(102, 26); g.lineTo(26, 102); g.stroke(); } });
   const ICON = {
     fire: g => { g.fillStyle = '#4f9a5a'; g.beginPath(); g.roundRect(14, 34, 100, 60, 10); g.fill(); g.fillStyle = '#d8f0c8'; g.beginPath(); g.arc(64, 64, 20, 0, 7); g.fill(); fitT(g, '€', 64, 66, 34, 60, '#2f6a3a'); },
@@ -42,6 +43,9 @@
 
   /* ---------- un escenario: se vacía y se vuelve a poner en cada fotograma ---------- */
   const m4 = new T.Matrix4(), q4 = new T.Quaternion(), eu = new T.Euler(), v3 = new T.Vector3(), s3 = new T.Vector3(), white = new T.Color('#fff'), col = new T.Color();
+  // al calcular la sombra se dibuja solo la parte de la pieza que la hace; lo diminuto va al final y se queda fuera
+  const trim = (m, g, all) => { const n = g._cast; if (n === undefined && !all) return; if (n === 0) { m.castShadow = false; return; } m.onBeforeShadow = () => { if (n) g.setDrawRange(0, n); if (all) m.count = m.nn; }; m.onAfterShadow = () => { if (n) g.setDrawRange(0, Infinity); if (all) m.count = 0; }; };
+  let era = 0, crowdT = 0, cardN = 0; // cuántas veces se ha cambiado de ciudad; último fotograma con gentío; cartas pintadas en este fotograma
   const FAR = -11; // a partir de aquí, los muñecos del fondo
   class Stage {
     constructor(shadow, far) {
@@ -51,11 +55,11 @@
     }
     begin() { if (this.gh) for (const l of this.gh.values()) for (const m of l) m.visible = false; for (const e of this.in.values()) e.n = 0; this.np = this.ns = this.nb = 0; if (this.bm) for (const m of this.bm) m.visible = false; }
     end() { for (const e of this.in.values()) { for (const m of e.m) { m.nn = e.n; m.count = e.so ? 0 : e.n; m.visible = e.n > 0; if (e.n) { m.instanceMatrix.needsUpdate = true; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, e.n * 16); if (m.cd) { m.cd = false; m.instanceColor.needsUpdate = true; } } } } for (let i = this.np; i < this.pl.length; i++) this.pl[i].visible = false; for (let i = this.ns; i < this.sp.length; i++) this.sp[i].visible = false; }
-    grow(e, cap) { for (const m of e.m) { this.s.remove(m); m.dispose(); } const old = e.m; e.cap = cap; e.m = e.g.map(([g, mat, sh], i) => { const m = new T.InstancedMesh(g, mat, cap); m.castShadow = sh && sh !== 2; m.receiveShadow = !!sh; if (sh === 3) { m.receiveShadow = false; m.onBeforeShadow = () => { m.count = m.nn; }; m.onAfterShadow = () => { m.count = 0; }; } m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.array.fill(1); if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); m.instanceColor.array.set(old[i].instanceColor.array); } this.s.add(m); return m; }); }
+    grow(e, cap) { for (const m of e.m) { this.s.remove(m); m.dispose(); } const old = e.m; e.cap = cap; e.m = e.g.map(([g, mat, sh], i) => { const m = new T.InstancedMesh(g, mat, cap); m.castShadow = sh && sh !== 2; m.receiveShadow = !!sh; if (sh === 3) m.receiveShadow = false; if (m.castShadow) trim(m, g, sh === 3); m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.setColorAt(0, white); m.instanceColor.array.fill(1); if (old[i]) { m.instanceMatrix.array.set(old[i].instanceMatrix.array); m.instanceColor.array.set(old[i].instanceColor.array); } this.s.add(m); return m; }); }
     // pieza repetible: id, geometría o Kit, sitio, giro, escala y tinte
     put(id, k, x, y, z, ry = 0, s = 1, o) {
-      let e = this.in.get(id); if (!e) { const g = k instanceof Kit ? [k.p.length ? [k.geo(), id === 'sf' || id === 'sc' || id === 'post' ? MATC : MAT, id !== 'balH' && id !== 'cloud'] : null, k.g.length ? [k.glow(), GLOW, false] : null].filter(Boolean) : [[k, MAT, o && o.sh || true]]; e = { g, m: [], n: 0, cap: 0, so: o && o.sh === 3 }; this.in.set(id, e); }
-      if (e.n >= e.cap) this.grow(e, Math.max(16, e.cap * 2));
+      let e = this.in.get(id); if (!e) { const g = k instanceof Kit ? [k.p.length ? [k.geo(), id === 'sf' || id === 'sc' || id === 'post' ? MATC : MAT, o && o.sh || id !== 'balH' && id !== 'cloud'] : null, k.g.length ? [k.glow(), GLOW, false] : null].filter(Boolean) : [[k, MAT, o && o.sh || true]]; e = { g, m: [], n: 0, cap: 0, so: o && o.sh === 3 }; this.in.set(id, e); }
+      e.u = era; if (e.n >= e.cap) this.grow(e, Math.max(16, e.cap * 2));
       m4.compose(v3.set(x, y, z), q4.setFromEuler(eu.set(o && o.rx || 0, ry, o && o.rz || 0, 'YXZ')), s3.set(s * (o && o.sx || 1), s * (o && o.sy || 1), s * (o && o.sz || 1))); const c = o && o.c ? col.set(o.c) : white; for (const m of e.m) { m.setMatrixAt(e.n, m4); const a = m.instanceColor.array, i = e.n * 3; if (Math.abs(a[i] - c.r) + Math.abs(a[i + 1] - c.g) + Math.abs(a[i + 2] - c.b) > .002) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; m.cd = true; } } e.n++;
     }
     putM(id, k, m) { this.put(id, k, 0, 0, 0); const e = this.in.get(id); for (const q of e.m) q.setMatrixAt(e.n - 1, m); } // lo mismo, con la matriz ya hecha
@@ -69,7 +73,7 @@
     // sh: 2 recibe sombra pero no la hace; 3 solo hace sombra, y en la imagen no se dibuja.
     // La sombra de cada muñeco la hace una versión sencilla; al fondo, un bulto. De espaldas se saltan las caras que no se ven
     man(set, i, x, y, z, ry = 0, s = .72, rz = 0, c, f = 0, mob = 0) { // mob: gente del montón ante un local
-      i = ((i % 10) + 10) % 10; const z9 = z < (mob ? -5 : FAR) && s < 1, b = ry === PI, k = z < 0 ? 1 : 0, g = z9 ? farDoll(set, i, f) : doll(set, i, false, f, .5);
+      i = wrap(set, i); if (mob) crowdT = tick; const z9 = z < (mob ? -5 : FAR) && s < 1, b = ry === PI, k = z < 0 ? 1 : 0, g = z9 ? farDoll(set, i, f) : doll(set, i, false, f, .5);
       this.put('d' + set + i + f + (z9 ? 'z' : '') + (b ? 'b' + k : ''), b ? back(g, k) : g, x, y, z, ry, s, { rz, c, sh: 2 }); if (z9 || mob) this.put('lump', lump(), x, y, z, ry, s, { rz, sh: 3 }); else this.put('u' + set + i + f, farDoll(set, i, f), x, y, z, ry, s, { rz, sh: 3 });
     }
     // los rótulos salen de la niebla a la vez que el suelo y su cartel, nunca antes
@@ -86,7 +90,7 @@
   const SKIES = new Map(); let skyDim = '';
   function skyTex(o, hy) {
       const w = Math.max(200, Math.min(1100, Math.round(512 * VW / VH))), dim = w + 'x' + VH; if (dim !== skyDim) { skyDim = dim; for (const t of SKIES.values()) t.dispose(); SKIES.clear(); }
-      const sig = [o.sky, o.top, o.mid, o.cc, o.stars, o.moon, o.sol, o.cloud, o.sx, o.sy, Math.round(hy * 128)].join(), old = SKIES.get(sig); if (old) return [sig, old];
+      const sig = [o.sky, o.top, o.mid, o.cc, o.stars, o.moon, o.sol, o.cloud, o.sx, o.sy, Math.round(hy * 128)].join(), old = SKIES.get(sig); if (old) { SKIES.delete(sig); SKIES.set(sig, old); return [sig, old]; }
       const C = v => new T.Color(v), hx = q => '#' + q.getHexString(), low = C(o.sky), k = { top: C(o.top || o.sky), mid: C(o.mid || o.sky), cc: C(o.cc || '#ffffff'), c: document.createElement('canvas') }; for (const n of ['stars', 'moon', 'sol', 'cloud', 'sx', 'sy']) k[n] = o[n] || 0; k.c.width = w; k.c.height = 512;
       k.t = new T.CanvasTexture(k.c); k.t.colorSpace = T.SRGBColorSpace; k.t.generateMipmaps = false; k.t.minFilter = T.LinearFilter; SKIES.set(sig, k.t);
       const g = k.c.getContext('2d', { willReadFrequently: true }), H = 512 * hy, G = g.createLinearGradient(0, 0, 0, H), rgba = (q, a) => { const h = q.getHex(T.SRGBColorSpace); return `rgba(${h >> 16},${h >> 8 & 255},${h & 255},${a})`; }; G.addColorStop(0, hx(k.top)); G.addColorStop(.22, hx(k.top)); G.addColorStop(.62, hx(k.mid)); G.addColorStop(1, hx(low)); g.fillStyle = hx(low); g.fillRect(0, 0, w, 512); g.fillStyle = G; g.fillRect(0, 0, w, H + 1);
@@ -122,7 +126,7 @@
   let covK = '', covM = [], covT = 0;
   const GATE = ['#2f80d8', '#8a4fd0', '#e8821e'];
   function cover(q) { // q viene de DochCover: ciudad, frase, segundo de la demo, cuántos se han unido
-    const S = CS; fit(); tick++; flush(99); if (again && (again = false, base = 0, covT = 0), covT++ > 20 || rush) work(q.k, rush ? 1 : 2); if (covK !== q.k) { covK = q.k; dwell = 0; covM.forEach(m => S.s.remove(m)); const c = D.cover(q.k); covM = dress(c, MAT, GLOW); covM.forEach(m => S.s.add(m)); S.light(D.CMOOD[q.k]); }
+    const S = CS; fit(); tick++; flush(99); if (again && (again = false, base = 0, covT = 0), covT++ > 20 || rush) work(q.k, 1); if (covK !== q.k) { covK = q.k; dwell = 0; covM.forEach(m => S.s.remove(m)); const c = D.cover(q.k); covM = dress(c, MAT, GLOW); covM.forEach(m => S.s.add(m)); S.light(D.CMOOD[q.k]); }
     const box0 = q.gate, side = q.side; cam.position.set(0, 21.8, 30.1); cam.lookAt(0, 0, -3.4); cam.updateMatrixWorld(true);
     let px, cx, dz = 0; const a = flat(0, 5.7, -4), foot = q.k === 'K' || q.k === 'H' ? flat(0, -.7, 1.9) : flat(0, 0, 1.2); for (;; dz += .25) { const b = flat(0, .5, 6.6 + dz), l = flat(4.3, .4, 7 + dz); px = Math.min((side ? side.w : Math.min(VW, 620)) * .435 / l[0], Math.max(60, box0.y - q.top - 14) * .93 / (b[1] - a[1]), 1500); cx = side ? side.x + side.w / 2 : VW / 2; if (side || dz > 7 || box0.y - (b[1] - foot[1]) * px < q.text - 12) { lens(px, cx, box0.y - b[1] * px); break; } } // la calle se adelanta hasta que la frase no pisa al grupo
     cam.updateMatrixWorld(true); S.skyDraw(yOf(0, 0, -13)); S.begin(); S.put('slab' + q.k, D.slabK(q.k), 0, 0, dz); for (const f of D.cover(q.k).live || []) f(S, 0, q.still ? 0 : q.T); const t = q.T, set = D.CITY[q.k].set, W = 2.78, u = q.u, sea = q.k === 'K' || q.k === 'H', fl = sea ? .06 : 0;
@@ -139,7 +143,7 @@
   const CK = { undefined: 'W', koeln: 'K', berlin: 'B', hamburg: 'H' };
   const plate = q => tex('sg' + q.s + q.c + q.bg, Math.max(160, Math.ceil(q.s.length * 62 + 60)), 128, (g, W, H) => { if (q.bg) { g.fillStyle = q.bg; g.beginPath(); g.roundRect(3, 5, W - 6, H - 10, 22); g.fill(); } fitT(g, q.s, W / 2, H / 2 + 5, 96, W - 40, q.c); });
   function dress(e, a, b, pl) { // mallas de un sitio: piezas, luces, suelo y rótulos
-    const L = (e.parts || [{ g: e.geo }]).map(q => { const m = new T.Mesh(q.g, a); m.castShadow = m.receiveShadow = true; if (q.a !== undefined) m.userData.part = q; if (pl) m.userData.alt = [MAT, a]; return m; }); if (e.glow) { const m = new T.Mesh(e.glow, b); if (pl) m.userData.alt = [GLOW, b]; L.push(m); }
+    const L = (e.parts || [{ g: e.geo }]).map(q => { const m = new T.Mesh(q.g, a); m.castShadow = m.receiveShadow = true; trim(m, q.g); if (q.a !== undefined) m.userData.part = q; if (pl) m.userData.alt = [MAT, a]; return m; }); if (e.glow) { const m = new T.Mesh(e.glow, b); if (pl) m.userData.alt = [GLOW, b]; L.push(m); }
     if (e.tex) { const m = new T.Mesh(memo('flg', () => new T.PlaneGeometry(D.FW, D.PER).rotateX(-PI / 2).translate(0, 0, -D.PER / 2)), e.fm = e.fm || new T.MeshLambertMaterial({ map: e.tex })); if (pl) { m.material = e.fm.clone(); m.material.clippingPlanes = pl; m.userData.alt = [e.fm, m.material]; } m.receiveShadow = true; L.push(m); const w = new T.Mesh(memo('flo', () => new T.PlaneGeometry(140, D.PER).rotateX(-PI / 2).translate(0, -.06, -D.PER / 2)), new T.MeshLambertMaterial({ color: e.edge || '#3a3560', clippingPlanes: pl || [] })); if (pl) w.userData.alt = [e.fo = e.fo || new T.MeshLambertMaterial({ color: e.edge || '#3a3560' }), w.material]; L.push(w); }
     if (e.floor) { for (const X of innerWidth > 640 ? [-2, -1, 0, 1, 2].map(q => q * D.FW) : [-D.FW, 0, D.FW]) { const m = new T.Mesh(memo('flg', () => new T.PlaneGeometry(D.FW, D.PER).rotateX(-PI / 2).translate(0, 0, -D.PER / 2)), new T.MeshLambertMaterial({ map: X && e.floor.side || e.floor.tex })); m.position.set(X, e.floor.y, e.floor.z); m.receiveShadow = true; L.push(m); } const w = new T.Mesh(memo('flw', () => new T.PlaneGeometry(260, 38).rotateX(-PI / 2)), new T.MeshLambertMaterial({ color: e.edge })); w.position.set(0, e.edgeY || -.02, 6); w.receiveShadow = true; L.push(w); }
     for (const q of e.signs || []) { const t = plate(q), m = new T.Mesh(memo('pg1', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, clippingPlanes: pl || [], polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(q.x, q.y, q.z); m.rotation.y = q.ry; m.scale.set(q.h * t.image.width / t.image.height, q.h, 1); m.userData.z = q.z; L.push(m); } return L;
@@ -207,33 +211,44 @@
   const ringK = () => memo('ring', () => new Kit().lit(tor(.88, .06, 5, 28), '#ffffff', 0, 0, 0, PI / 2));
   const crownK = () => memo('crown', () => { const b = new Kit(); b.add(cyl(.3, .26, .18, 14, true), '#ffd24a', 0, 0, 0); b.add(cyl(.26, .26, .12, 14), '#e0a81a', 0, 0, 0); for (let i = 0; i < 6; i++) b.add(cyl(0, .08, .22, 5), '#ffd24a', Math.sin(i * 1.047) * .27, .18, Math.cos(i * 1.047) * .27); return b; });
   const shotK = c => memo('shot' + c, () => c === 'W' ? new Kit().put(A.pretzel(), 0, 0, 0, .42) : new Kit().add(sph(.17, 8, 6), { K: '#f07fb4', B: '#8fe0f0', H: '#f0906c' }[c], 0, 0, 0));
-  let jobC = '', jobs = [], jobAt = 0, dwell = 0, rush = false;
+  let jobC = '', jobs = [], openAt = 0, jobAt = 0, dwell = 0, rush = false;
+  // Se guardan la ciudad de ahora y la anterior, para ir y volver sin esperas; lo de las demás se suelta
+  let KEEP = [];
+  function free(c) {
+    era++; KEEP = [c, ...KEEP.filter(k => k !== c)]; const old = KEEP.splice(2), wipe = t => { t.dispose(); t.image.width = t.image.height = 0; };
+    for (const [id, e] of GS.in) if (e.u < era - 1) { for (const m of e.m) { GS.s.remove(m); m.dispose(); m.geometry.dispose(); } GS.in.delete(id); if (GS.gh && GS.gh.has(id)) { for (const m of GS.gh.get(id)) GS.s.remove(m); GS.gh.delete(id); } }
+    for (const [k, q] of TEX) if (old.includes(k[1]) && q.t !== (hz && hz.material.map)) { PEND.delete(q); wipe(q.t); TEX.delete(k); }
+    for (const k of old) { for (let z = -1; z < 5; z++) { const e = forget('env2' + k + z); if (e) { if (e.tex) wipe(e.tex); for (const m of [e.fm, e.fo]) if (m) m.dispose(); } } forget('sky2' + k); }
+    for (const [k, t] of SKIES) { if (SKIES.size <= 24) break; t.dispose(); SKIES.delete(k); }
+  }
   function city(c) {
-    if (cityK === c) return; cityK = c; moodQ = ''; drop(); skyM.forEach(m => { S0(m); }); const k = D.skyline(c), a = MAT.clone(), b = GLOW.clone(); a.fog = b.fog = false; a.color.set('#d8d8e8'); skyM = [new T.Mesh(k.geo, a)]; if (k.glow) skyM.push(new T.Mesh(k.glow, b)); skyM.forEach(m => { m.position.set(0, -3, -40); GS.s.add(m); });
+    if (cityK === c) return; cityK = c; moodQ = ''; drop(); free(c); skyM.forEach(m => { S0(m); }); const k = D.skyline(c), a = MAT.clone(), b = GLOW.clone(); a.fog = b.fog = false; a.color.set('#d8d8e8'); skyM = [new T.Mesh(k.geo, a)]; if (k.glow) skyM.push(new T.Mesh(k.glow, b)); skyM.forEach(m => { m.position.set(0, -3, -40); GS.s.add(m); });
   }
   const S0 = m => { GS.s.remove(m); m.geometry.dispose(); m.material.dispose(); };
   function plan(c) {
     jobC = c; const S = GS, set = D.CITY[c].set, l = [], shop = { W: ['W', 'S'], K: ['K', 'S'], B: ['N', 'B', 'F', 'E', 'G', 'C'], H: ['H', 'X', 'R', 'S'] }[c], mine = { W: ['W'], K: ['K'], B: ['B', 'C', 'F'], H: ['H', 'R'] }[c];
-    const walk = (s, f) => () => { for (let i = 0; i < 10; i++) { S.man(s, i, 0, 0, 0, PI, .7, 0, 0, f); S.man(s, i, 0, 0, -1, PI, .7, 0, 0, f); } }, at = z => z < 0 ? D.CITY[c].mood[0] : D.moodOf(c, z, 0);
-    l.push(() => D.env(c, -1), () => { ground(14, -30, c, -1, 0); segM[0].live(); }, walk(set, 1), walk(set, 2), () => { ground(14, -8, c, -1, 0); ground(-8, -30, c, -1, 0); });
+    const each = (s, f) => window.DochKit.CAST[s].map((_, i) => () => f(i)), walk = (s, f) => each(s, i => { S.man(s, i, 0, 0, 0, PI, .7, 0, 0, f); S.man(s, i, 0, 0, -1, PI, .7, 0, 0, f); }), build = z => D.envSteps(c, z).map(f => (f.cpu = true, f)), at = z => z < 0 ? D.CITY[c].mood[0] : D.moodOf(c, z, 0);
+    l.push(...build(-1), () => { ground(14, -30, c, -1, 0); segM[0].live(); }); const first = l.length; l.push(...walk(set, 1), ...walk(set, 2), () => ground(14, -8, c, -1, 0), () => ground(-8, -30, c, -1, 0));
     l.push(() => { D.stands[c].forEach((k, i) => S.kit('stand' + c + i, k, 0, 0, -6, 0, .74)); S.put('pb', pbK(), 0, 0, 0); S.put('gold', goldK(), 0, 0, 0); S.put('spark', sparkK(), 0, 0, 0); S.put('ring', ringK(), 0, 0, 0); ROLL[c](S, 0, 0, 0); S.put('crown', crownK(), 0, 0, 0); S.put('shot' + c, shotK(c), 0, 0, 0); S.put('chip', chip(), 0, 0, 0); sign(S, 0, 0, 1, { text: '', c: '#888', post: 1 }); GS.warm = [cross(), ...['#23a050', '#c92a32', '#8d8580', '#6a6e80'].map(q => tex('gf' + q, 256, 140, (g, W, H) => SK.gate(g, W, H, q)))]; }); // la respuesta a una puerta, lista antes del primer fallo
     l.push(() => { for (const n of [1, 2, 3]) { S.put('fence' + n, STOCK.fence(n), 0, 0, 0); if (c === 'W') S.put('table' + n, STOCK.table(n), 0, 0, 0); if (c === 'B') S.put('rope' + n, STOCK.rope(n), 0, 0, 0); } S.put('exit' + c, exitK(c), 0, 0, 0); if (c === 'K' || c === 'H') S.put('ship', shipK(c), 0, 0, 0); if (c === 'K') S.put('bridgeK', bridgeK(), 0, 0, 0); });
     for (let i = 0; i < 10; i++) l.push(() => { const o = i < 5 ? D.moodOf(c, -1, i) : D.moodOf(c, i - 5, 0); GS.warm = [skyTex(o, view())[1]]; });
-    for (let z = 0; z < 5; z++) l.push(() => D.env(c, z), () => { ground(14, -30, c, z, 0); segM[0].live(); }, () => { const f = D.face(c, z); S.kit(f.id, f.kit, 0, 0, -9); if (!z) { S.ghost(f.id, f.kit, 0, 0, -9, .5); S.put('exS', exitS(), 0, 0, -9); } const p = CROSS[c][z]; if (p) S.put('p' + p[2], P_[p[2]](), 0, 0, 0); });
-    for (const s of shop) l.push(() => { for (let i = 0; i < 10; i++) { S.man(s, i, 0, 0, 0); S.man(s, i, 0, 0, 0, PI); S.man(s, i, 0, 0, -1, PI); } }, () => { for (let i = 0; i < 10; i++) { S.man(s, i, 0, 0, -20); S.man(s, i, 0, 0, -20, PI); } });
-    for (const s of mine) if (s !== set) l.push(walk(s, 1), walk(s, 2));
-    jobs = l.map((f, i) => () => { // se dibuja de verdad, pero en una esquina de un punto que luego tapa la imagen buena
-      clear(); S.light(at(-1)); S.begin(); f(); S.end(); const v = [cam.position.clone(), cam.quaternion.clone()]; S.skyDraw(view()); for (const m of S.warm || []) R.initTexture(m); S.warm = []; flush(99); shade(S); R.setScissorTest(true); R.setScissor(0, 0, 1, 1); R.render(S.s, cam); R.setScissorTest(false); clear(); cam.position.copy(v[0]); cam.quaternion.copy(v[1]);
+    for (let z = 0; z < 5; z++) l.push(...build(z), () => { ground(14, -30, c, z, 0); segM[0].live(); }, () => { const f = D.face(c, z); S.kit(f.id, f.kit, 0, 0, -9); if (!z) { S.ghost(f.id, f.kit, 0, 0, -9, .5); S.put('exS', exitS(), 0, 0, -9); } const p = CROSS[c][z]; if (p) S.put('p' + p[2], P_[p[2]](), 0, 0, 0); });
+    for (const s of shop) l.push(...each(s, i => { S.man(s, i, 0, 0, 0); S.man(s, i, 0, 0, 0, PI); S.man(s, i, 0, 0, -1, PI); }), ...each(s, i => { S.man(s, i, 0, 0, -20); S.man(s, i, 0, 0, -20, PI); }));
+    for (const s of mine) if (s !== set) l.push(...walk(s, 1), ...walk(s, 2));
+    openAt = l.length - first; jobs = l.map(f => f.cpu ? f : () => { // se dibuja de verdad, pero en una esquina de un punto que luego tapa la imagen buena
+      clear(); S.light(at(-1)); S.begin(); f(); S.sprite(blank(), 0, 1, -3, .1, .1); S.end(); const v = [cam.position.clone(), cam.quaternion.clone()]; S.skyDraw(view()); for (const m of S.warm || []) R.initTexture(m); S.warm = []; flush(99); shade(S); R.shadowMap.needsUpdate = true; R.setScissorTest(true); R.setScissor(0, 0, 1, 1); R.render(S.s, cam); R.setScissorTest(false); clear(); cam.position.copy(v[0]); cam.quaternion.copy(v[1]);
     });
   }
-  function work(c, every) { if (jobC !== c) { if (dwell++ < 24 && !rush && every < 30) return; city(c); plan(c); } dwell = 0; if (!jobs.length || tick - jobAt < every) return; jobAt = tick; const t = performance.now(), max = every >= 30 ? 0 : rush ? 22 : 6; do { jobs.shift()(); moodQ = ''; } while (jobs.length && performance.now() - t < max); }
+  function work(c, every) { if (jobC !== c) { if (dwell++ < 24 && !rush && every < 30) return; city(c); plan(c); } dwell = 0; if (!jobs.length || tick - jobAt < every) return; jobAt = tick; const t = performance.now(), max = every >= 30 ? 0 : still.matches ? 60 : rush ? 45 : 6; do { jobs.shift()(); moodQ = ''; } while (jobs.length && performance.now() - t < max); }
   // cámara fija: ni sigue a la cola ni tiembla
   function view() {
     const bar = 86, hh = VH - bar; cam.position.set(0, 9.6, 14.2); cam.lookAt(0, 0, -5.6); cam.updateMatrixWorld(true);
     const b = flat(0, 0, 0), e = flat(0, 0, -24), y0 = bar + hh * .665, w = flat(3.75, 0, .4), px = Math.min((y0 - bar - hh * .17) / (b[1] - e[1]), VW * .5 / w[0]); lens(px, VW / 2, y0 - b[1] * px); return yOf(0, 0, -29);
   }
+  // las cartas se pintan de una en una mientras vienen de lejos, primero las tres apagadas y luego las tres encendidas
+  const card = (c, q, on) => { const k = 'pk' + c + q[0] + q[1] + on; if (!TEX.has(ck(k)) && cardN++) return null; return tex(k, 256, 414, (g, W, H) => { const [a, b] = SK.card(g, W, H, on); g.save(); g.translate(48, 26); g.scale(1.25, 1.25); (ICON[q[0]] || ICON.now)(g); g.restore(); fitT(g, q[1], 128, 256, c === 'H' ? 88 : 74, 212, a); g.font = `700 64px "Barlow Condensed"`; const m = g.measureText(q[2]).width; if (m > 216) g.font = `700 ${64 * 216 / m}px "Barlow Condensed"`; g.fillStyle = b; g.fillText(q[2], 128, 340); }); };
   function game(o, dt) {
-    G = o; const S = GS, L = G.L, C = L + 63, ay = G.AY(), X = x => (x - C) / 42 * LW, Z = y => (y - ay) / 13, c = CK[G.T.id], set = D.CITY[c].set, t = G.t, go = still.matches ? 0 : 1, TT = G.T.tents; fit(); tick++; flush(PEND.size > 8 ? 3 : 1); G.lift = 0; city(c); work(c, 30); clear();
+    G = o; const S = GS, L = G.L, C = L + 63, ay = G.AY(), X = x => (x - C) / 42 * LW, Z = y => (y - ay) / 13, c = CK[G.T.id], set = D.CITY[c].set, t = G.t, go = still.matches ? 0 : 1, TT = G.T.tents; fit(); tick++; cardN = 0; flush(PEND.size > 8 ? 3 : 1); G.lift = 0; city(c); work(c, 30); clear();
     const far = z => cl((z + 23) / 5), lx = l => X(G.laneX(l));
     // la cabeza de la fila cae a la misma altura de pantalla que en pixeles
     view();
@@ -246,7 +261,7 @@
         if (o.gold && !(o.done && o.ok)) S.put('gold', goldK(), 0, 0, g - .22, 0, 1, { rx: -.12 });
         o.tr.forEach((w, i) => { const on = !o.done && G.laneOf(G.ax) === i, good = o.done && (o.ok ? o.l === i : w === o.w.g), hit = o.done && !o.ok && o.l === i, offs = o.done && !good && !hit, hc = o.plain ? '#6a6e80' : G.hue(w, o.tr)[0]; sign(S, lx(i), g, 1, { text: G.lab(w), c: good && o.done ? '#23a050' : hit ? '#c92a32' : hc, up: on, off: offs, bad: hit, hint: o.hint === w && !o.done, post: 1, far: cl((-z - 3.5) / 14), gone: o.done && o.ok && good, fall: o.done && !o.ok ? (hit || good) && !G.hold ? cl((z + 1.9) / .7) : 0 : on ? ease(near) : 0 }); });
         if (G.deck.on) for (let i = 0; i < 4; i++) S.put('buoy', A.buoy(), (i - 1.5) * LW, -.35, g, 0, 1); }
-      else if (o.k === 'perk') { if (!(o.done && o.y > ay + 10)) o.p.forEach((q, i) => { const on = !o.done && G.laneOf(G.ax) === i, dim = o.done && o.l !== i, x = lx(i), rx = o.done && o.l === i ? lerp(-.12, -PI / 2, cl((z + 4.6) / 1.2)) : -.12, h = 1.6, y = .15 + h * Math.cos(rx), zz = z + h * Math.sin(rx); S.put('pb', pbK(), x, y + (on ? .12 : 0), zz, 0, 1, { rx, c: dim ? '#8d8580' : SK.SIDE[SK.city()] }); const d = .11; S.plane(tex('pk' + c + q[0] + q[1] + on, 256, 414, (g, W, H) => { const [a, b] = SK.card(g, W, H, on); g.save(); g.translate(48, 26); g.scale(1.25, 1.25); (ICON[q[0]] || ICON.now)(g); g.restore(); fitT(g, q[1], 128, 256, c === 'H' ? 88 : 74, 212, a); g.font = `700 64px "Barlow Condensed"`; const m = g.measureText(q[2]).width; if (m > 216) g.font = `700 ${64 * 216 / m}px "Barlow Condensed"`; g.fillStyle = b; g.fillText(q[2], 128, 340); }), x, y + (on ? .12 : 0) - d * Math.sin(rx), zz + d * Math.cos(rx), LW * .97, 3.05, rx, 0, dim ? .45 : 1); }); }
+      else if (o.k === 'perk') { if (!(o.done && o.y > ay + 10)) o.p.forEach((q, i) => { const on = !o.done && G.laneOf(G.ax) === i, dim = o.done && o.l !== i, x = lx(i), rx = o.done && o.l === i ? lerp(-.12, -PI / 2, cl((z + 4.6) / 1.2)) : -.12, h = 1.6, y = .15 + h * Math.cos(rx), zz = z + h * Math.sin(rx); S.put('pb', pbK(), x, y + (on ? .12 : 0), zz, 0, 1, { rx, c: dim ? '#8d8580' : SK.SIDE[SK.city()] }); const d = .11; const face = card(c, q, on); if (face) S.plane(face, x, y + (on ? .12 : 0) - d * Math.sin(rx), zz + d * Math.cos(rx), LW * .97, 3.05, rx, 0, dim ? .45 : 1); }); if (!o.done) for (const q of o.p) if (!cardN) card(c, q, true); }
       else if (o.k === 'exit') { S.put('exit' + c, exitK(c), 0, 0, z); for (const q of [-1, 1]) { S.put('exS', exitS(), q * (D.HALF + 1.75), 2.35, z + .42); S.plane(label('Ausgang', '#a8f0b8', 0, 512, 128, 104), q * (D.HALF + 1.75), 2.35, z + .54, 2.3, .575); } }
       else if (o.k === 'foe') { const x = lx(o.l), table = !G.T.face && o.z >= 0, n = 1 + (o.max < 2000 ? 0 : o.max < 1e5 ? 1 : 2), k = 1 - Math.max(0, o.hp) / o.max; if (!o.fed && (!o.done || o.y > ay - 20)) { const kind = table ? 'table' : G.T.face && o.z >= 0 ? 'rope' : 'fence', j = go && o.hp < o.max && !o.done ? Math.sin(t * 50) * .04 : 0; S.put(kind + n, STOCK[kind](n), x + j, 0, z, 0, 1, { rx: -k * .35, rz: k * .08 }); const s = kind === 'table' ? ['RESERVIERT', 1.02, '#b3261e', 1.3] : kind === 'rope' ? ['PRIVAT', 1.3, '#ffe14a', 1.2] : ['STOP', .95 + n * .4, '#fff', .8]; S.plane(label(s[0], s[2], 0, 256, 64, 52), x + j, s[1], z + .19, s[3], s[3] / 4, -k * .35); S.sprite(count(o, '−' + G.short(Math.ceil(o.hp * G.care())), '#b3261e'), x, 2.5 + (n - 1) * .3, z, 1.5, .66, far(z)); } else if (o.fed) S.put('rubble', memo('rubble', () => { const b = new Kit(); for (let i = 0; i < 7; i++) b.add(box(.45, .1, .16), i % 2 ? '#fff6e6' : '#c98f56', (hash(i) - .5) * 1.5, .07 + hash(i, 1) * .08, (hash(i, 2) - .5) * .8, 0, hash(i, 3) * 6); return b; }), x, 0, z); }
       else if (o.k === 'waiter') { const b = TT[o.z].boat, h = o.hit ? Math.min(1, o.ht * 2.6) : 0, x = X(o.x) + (o.dir || 0) * h * 1.2, y = Math.sin(h * PI) * .8, ry = o.f > 0 ? PI / 2 : -PI / 2, w = o.y * .32, bob = b ? Math.sin(t * 2 + o.v) * .06 : Math.abs(Math.sin(w * 1.5)) * .1; if (b) S.put(o.v < 5 ? 'duck' : 'boatS', P_[o.v < 5 ? 'duck' : 'boatS'](), x, -.3 + bob + y, z, ry, 1.15); else { const [st, i, p] = CROSS[c][o.z], D1 = o.f > 0 ? 1 : -1; if (p === 'rock') { S.put('prock', P_.rock(), x + D1 * .55, .72, z, 0, 1, { rz: -D1 * o.y * .08 }); S.man(st, i, x - D1 * .55, y, z, ry, .8, -D1 * .15); } else { const lift = p === 'bike' ? .3 : 0; S.man(st, i === null ? o.v % 2 : i, x, y + bob + lift, z, ry, .84, h * 1.2); S.put('p' + p, P_[p](), x, y + bob * (p === 'bike' ? 0 : 1), z, ry, .84); } } if (!o.done) S.sprite(count(o, '−' + G.short(Math.ceil(o.n * G.care())), '#b3261e'), x, 2.45, z, 1.5, .66, far(z)); }
@@ -319,17 +334,18 @@
     for (const e of S.in.values()) for (const m of e.m) { m.geometry.dispose(); m.dispose(); } g.dispose(); if (S.sun.shadow.map) S.sun.shadow.map.dispose(); return best;
   }
   function probe(dt) { if (base || jobs.length || !jobC || covT < 40) return false; if (!idle) { idle = []; return true; } idle.push(dt * 1000); if (idle.length < 14) return true; base = Math.max(6, Math.min(34, mid(idle.slice(3)))); idle = null; dts = []; return false; }
-  let calm = 0, wait = 30, trial = 0, fails = 0, floor = 0; const drops = [0, 0, 0, 0, 0];
+  // thick: segundos de gentío que ha aguantado la prueba; tried: en esta partida ya se ha probado a volver a 60
+  let calm = 0, wait = 30, trial = 0, fails = 0, floor = 0, thick = 0, tried = false; const drops = [0, 0, 0, 0, 0];
   const keepQ = () => { try { localStorage.setItem('ddd-q6', (fails ? lev : Math.min(lev, 2)) + '.' + day()); } catch (e) {} }; // los 30 por segundo solo se recuerdan si ya se ha probado a subir y no ha aguantado
   function pace(dt, menu) {
     if (fixed || jobs.length || !(dt > 0) || dt > .4) { dts = []; return; } dts.push(dt * 1000); if (dts.length < 50) return;
     // que uno de cada cuatro fotogramas llegue tarde ya cuenta como tirones, aunque la mayoría vaya bien. Los tres peores no cuentan. 
     const l = dts.sort((a, b) => a - b).slice(0, 47), slow = l[37] > (half() ? 43 : Math.max(20, (base || 17) * 1.3)); const el = dts.reduce((a, b) => a + b, 0) / 1e3; dts = [];
     if (slow && trial > 0) { trial = calm = bad = 0; fails++; wait = Math.min(600, wait * 2.5); pr = cap(++lev); keepQ(); return; }
-    bad = slow ? bad + 1 : 0; if (lev < 4 && bad > (lev > 1 ? 1 : 0)) { bad = calm = 0; drops[lev]++; pr = cap(++lev); keepQ(); return; }
-    if (slow) { calm = 0; return; } calm += el; if (trial > 0 && (trial -= el) <= 0) { trial = 0; keepQ(); }
+    bad = slow ? bad + 1 : 0; if (lev < 4 && bad > (lev > 1 ? 1 : 0)) { bad = calm = trial = 0; drops[lev]++; if (lev === 2 && tried) { fails++; wait = Math.min(600, wait * 2.5); } pr = cap(++lev); keepQ(); return; }
+    if (slow) { calm = 0; return; } calm += el; if (trial > 0) { if (tick - crowdT < 60) thick += el; trial = Math.max(.01, trial - el); if (trial <= .01 && thick > 3) { trial = 0; keepQ(); } } // la calle tranquila no prueba nada: solo vale si ha aguantado un gentío
     // de 30 a 60 por segundo no cambia el tamaño de la imagen y se puede hacer jugando; lo demás, solo en la portada
-    if (!trial && lev > floor && calm > (lev === 3 ? wait : 12) && (lev === 3 || menu && drops[lev - 1] < 2)) { calm = bad = 0; trial = 8; pr = cap(--lev); }
+    if (!trial && lev > floor && calm > (lev === 3 ? wait : 12) && (lev === 3 && !tried || lev !== 3 && menu && drops[lev - 1] < 2)) { calm = bad = thick = 0; trial = 8; if (lev === 3) tried = true; pr = cap(--lev); }
   }
   function init(cv) {
     try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return false; }
@@ -342,5 +358,5 @@
     return true;
   }
   const api = window.DochWood = { init, cover, game, rescue, place, pace, probe, skip, enter(id) { // con la portada fundiéndose encima, se adelanta lo que falte
-    rush = false; if (base) again = true; const c = CK[id], t = performance.now(); if (jobC !== c) { city(c); plan(c); } while (jobs.length && performance.now() - t < 300) { jobs.shift()(); moodQ = ''; } }, _s: () => GS, ready: k => jobC === k && !jobs.length, rush: v => { rush = v; }, get todo() { return jobs.length; }, get lost() { return lost; }, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, pr, lev, base, light: LT, gpu }), _lev: i => { lev = i; pr = cap(i); fixed = true; } };
+    rush = false; tried = trial > 0 && lev === 2; if (base) again = true; const c = CK[id], t = performance.now(); if (jobC !== c) { city(c); plan(c); } while (jobs.length && performance.now() - t < 300) { jobs.shift()(); moodQ = ''; } }, _s: () => GS, ready: k => jobC === k && !jobs.length, open: k => jobC === k && jobs.length <= openAt, rush: v => { rush = v; }, get todo() { return jobs.length; }, get lost() { return lost; }, info: () => ({ calls: R.info.render.calls, tris: R.info.render.triangles, pr, lev, base, light: LT, gpu }), _lev: i => { lev = i; pr = cap(i); fixed = true; } };
 })();
