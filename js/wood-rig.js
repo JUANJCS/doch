@@ -50,18 +50,25 @@ const up = sm(t / .21), dn = t - D;
   const jump = (o, r, h, l) => { o.y += h.y; o.sq += h.sq; o.head[0] += h.low * .2 - h.air * .12; o.bend += h.low * .14; fly(o, r, h.air, l); if (h.low) r.arms.forEach((g, n) => { if (g === 'swing') o[n ? 'aR' : 'aL'][0] += h.low * .5; }); };
 
   /* ---------- la escena: q, reloj y sitios. Devuelve qué puerta está señalada y cómo cae la buena ---------- */
-  let seen = { set: '', n: 0, from: 0 }; // cuántos había, para que los que sobran se despidan en vez de desaparecer
+  /* El orden de la fila: quien llega por la puerta izquierda se pone a la izquierda, por la derecha a la derecha y por la del medio, en medio.
+     old guarda la fila anterior cuando vuelve a empezar, para que los que sobran se despidan y los demás se recoloquen. */
+  const row = { set: '', at: [], ok: 1, old: null }, slot = (ok, n) => ok === 0 ? 0 : ok === 2 ? n : Math.ceil(n / 2), fresh = n => Array.from({ length: n }, (_, i) => i);
+  function order(set, n, ok, u, still) {
+    if (row.set !== set) { row.set = set; row.at = fresh(n); row.old = null; } else if (n === row.at.length + 1) { row.at.splice(slot(row.ok, n - 1), 0, n - 1); row.old = null; } else if (n < row.at.length) { row.old = row.at; row.at = row.at.filter(i => i < n); } else if (n !== row.at.length) { row.at = fresh(n); row.old = null; }
+    row.ok = ok; if (still || u > .9) row.old = null; return row;
+  }
   const HIT = 2.2, GO = 2.72, IN = 4.12;
   function crew(S, q, g) { // g: set, W, dz, sea, fl, gap(m), big
-    const u = q.u, t = q.T, still = q.still, set = g.set, n = q.n, ok = q.p[4], side = (ok - 1) * g.W, join = still ? 0 : sm((u - 2.8) / .7), go = (seen.set !== set || n > seen.n ? seen.from = 0 : n < seen.n ? seen.from = seen.n : 0, seen.set = set, seen.n = n, still || u > .9 ? seen.from = 0 : seen.from), m = n + join + (go > n ? (go - n) * (1 - sm(u / .7)) : 0), gap = min(1.5, 7.4 / m), big = min(1.36, max(1, gap * 1.08)), spot = i => (i - (m - 1) / 2) * gap, zf = 7.35 + g.dz, zg = 6.86 + g.dz, zp = 6.42 + g.dz;
+    const u = q.u, t = q.T, still = q.still, set = g.set, n = q.n, ok = q.p[4], side = (ok - 1) * g.W, join = still ? 0 : sm((u - 2.8) / .7), Q = order(set, n, ok, u, still), sl = slot(ok, n), back0 = Q.old ? sm(u / .7) : 1, m = Q.old ? mix(Q.old.length, n, back0) : n + join, gap = min(1.5, 7.4 / m), big = min(1.36, max(1, gap * 1.08)), spot = p => (p - (m - 1) / 2) * gap, zf = 7.35 + g.dz, zg = 6.86 + g.dz, zp = 6.42 + g.dz;
+    const posOf = i => { const p = Q.at.indexOf(i); return Q.old ? mix(Q.old.indexOf(i), p, back0) : p + (p >= sl ? join : 0); };
     // recorrido del que llega: [x, z] y distancia andada
-    const path = w => { const a = run((w - .98) / .72, .3, .34), x = side * a, z = mix(zf, zg, sm((w - 1) / .7)) + (zp - zg) * (sm((w - 2.02) / .17)), b = g.sea ? run((w - GO) / .42, .5, .05) * .16 + cl((w - 3.2) / .8) * .84 : run((w - GO) / (IN - GO), .22, .26); return [mix(x, spot(n), g.sea ? cl((w - 3.2) / .8) : sm(b)), mix(z, .55, b)]; };
+    const path = w => { const a = run((w - .98) / .72, .3, .34), x = side * a, z = mix(zf, zg, sm((w - 1) / .7)) + (zp - zg) * (sm((w - 2.02) / .17)), b = g.sea ? run((w - GO) / .42, .5, .05) * .16 + cl((w - 3.2) / .8) * .84 : run((w - GO) / (IN - GO), .22, .26); return [mix(x, spot(sl), g.sea ? cl((w - 3.2) / .8) : sm(b)), mix(z, .55, b)]; };
     const hero = still ? null : path(u), look = still ? 0 : sm((u - 2.3) / .35) * (1 - sm((u - 5.1) / .5));
-    for (let i = 0; i < n; i++) { const r = rig(set, i), o = zero(), x = spot(i); o.x = x; o.y = g.fl; o.z = .55; o.k = big; o.yaw = sin(i * 2.3) * .16; if (!still) { idle(o, r, i, t);
-        const d = abs(n - i), v = look * sm((u - 2.3 - d * .07) / .35), a = Math.atan2(hero[0] - x, hero[1] - .55 + .01), far = max(-.95, min(.95, a - o.yaw)); o.head[1] = mix(o.head[1], far, v); o.head[0] += v * (u < 3.9 ? .1 : 0);
-        const dv = u > 2.8 && u < 3.5 ? sin((u - 2.8) / .7 * PI) : 0; if (dv) { o.y += abs(sin((u - 2.8) * 15 + i)) * .07 * dv; o.sway += (i - (m - 1) / 2 < 0 ? 1 : -1) * .06 * dv; } // se aprietan para hacer sitio
+    for (let i = 0; i < n; i++) { const r = rig(set, i), o = zero(), ps = posOf(i), x = spot(ps); o.x = x; o.y = g.fl; o.z = .55; o.k = big; o.yaw = sin(i * 2.3) * .16; if (!still) { idle(o, r, i, t);
+        const d = max(0, abs(ps - sl) - .5), v = look * sm((u - 2.3 - d * .07) / .35), a = Math.atan2(hero[0] - x, hero[1] - .55 + .01), far = max(-.95, min(.95, a - o.yaw)); o.head[1] = mix(o.head[1], far, v); o.head[0] += v * (u < 3.9 ? .1 : 0);
+        const dv = u > 2.8 && u < 3.5 ? sin((u - 2.8) / .7 * PI) : 0; if (dv) { o.y += abs(sin((u - 2.8) * 15 + i)) * .07 * dv; o.sway += (ps < sl ? 1 : -1) * .06 * dv; } // se aprietan para hacer sitio
         const w = u - IN - .1 - d * .075; jump(o, r, sum([hop(w, .44, .44), hop(w - .6, .36, .2, .12)]), .6); } place(S, set, i, o); }
-    for (let i = n; i < go; i++) { const r = rig(set, i), o = zero(), w = u - (i - n) * .06 - .08; o.x = spot(i) + sm(w / .5) * 1.4; o.y = g.fl; o.z = .55; idle(o, r, i, t); jump(o, r, hop(w, .42, .8, .08), .6); o.k = big * (1 - sm((w - .1) / .32)); if (o.k > .02) place(S, set, i, o); }
+    if (Q.old) Q.old.forEach((i, p) => { if (i < n) return; const r = rig(set, i), o = zero(), w = u - (i - n) * .06 - .08, L = Q.old.length; o.x = (p - (L - 1) / 2) * min(1.5, 7.4 / L) + (p < L / 2 ? -1 : 1) * sm(w / .5) * 1.2; o.y = g.fl; o.z = .55; idle(o, r, i, t); jump(o, r, hop(w, .42, .8, .08), .6); o.k = big * (1 - sm((w - .1) / .32)); if (o.k > .02) place(S, set, i, o); });
     if (!still) { const i = n, r = rig(set, i), o = zero(), e = 1 / 60, a = path(u - e), b = path(u + e), vx = (b[0] - a[0]) / (2 * e), vz = (b[1] - a[1]) / (2 * e), sp = Math.hypot(vx, vz), in_ = u < .5; o.x = hero[0]; o.z = hero[1]; o.k = mix(1, big, sm((u - GO) / (IN - GO))); o.y = mix(.1, g.fl, sm((u - GO) / (IN - GO)));
       const land = u >= IN ? 1 : 0, mv = sm(sp / 1.6), head = sp > .05 ? Math.atan2(vx, vz) : PI; let yaw = PI, D = head - PI; while (D < -PI) D += 2 * PI; while (D > PI) D -= 2 * PI; yaw += D * mv * (u < GO ? .8 : .6);
       if (in_) { const h = hop(u - .02, .4, .75, .02); o.z += (1 - cl((u - .02) / .4)) * 2.3; if (g.sea) o.y -= (1 - cl((u - .02) / .4)) * .9; jump(o, r, h, .7); } else { const h = hop(u - .02, .4, .75, .02); o.sq += h.sq; o.bend += h.low * .14; }
@@ -71,7 +78,7 @@ const up = sm(t / .21), dn = t - D;
       // coge impulso, empuja con todo el cuerpo y se queda un instante mirando cómo cae
       const wind = sm((u - 1.78) / .24) * (1 - sm((u - 2.02) / .1)), push = sm((u - 2.04) / .13) * (1 - sm((u - 2.36) / .26)); o.lean += -wind * .16 + push * .3; o.sq += -wind * .1 + push * .05; o.head[0] += wind * .16 - push * .1; r.arms.forEach((s, k) => { if (s === 'swing') o[k ? 'aR' : 'aL'][0] += wind * .5 - push * 1.5; }); o.lL += push * .45 - wind * .1; o.lR -= push * .35;
       if (u >= GO && u < IN) { if (g.sea) { const dn = cl((u - 2.72) / .4), h = hop(u - 3.2, .8, 2.15, .14); gait(o, r, (u - GO) * 15, sm(dn * 3) * (u < 3.08 ? 1 : 0), .5); jump(o, r, h, 1.1); if (u > 3.2) { const p = cl((u - 3.2) / .8); yaw = PI + PI * sm((p - .3) / .62); o.lean = .22 * sin(p * PI) * (p < .5 ? 1 : .4); } else yaw = PI; }
-        else { const b0 = run((u - GO) / (IN - GO), .22, .26), dist = Math.hypot(side - spot(n), zp - .55); gait(o, r, b0 * dist / 2.05 * 2 * PI, mv, 1); const s = sm((u - 3.8) / .3); yaw = mix(yaw, 2 * PI, s); o.y += .22 * sin(cl((u - 3.8) / .32) * PI); } }
+        else { const b0 = run((u - GO) / (IN - GO), .22, .26), dist = Math.hypot(side - spot(sl), zp - .55); gait(o, r, b0 * dist / 2.05 * 2 * PI, mv, 1); const s = sm((u - 3.8) / .3); yaw = mix(yaw, 2 * PI, s); o.y += .22 * sin(cl((u - 3.8) / .32) * PI); } }
       if (land) { yaw = 0; const w = u - IN; if (g.sea) jump(o, r, hop(u - 3.2, .8, 2.15, .14), 1.1); else { o.sq -= .11 * settle(w, 20, 8) * sm(w / .05); o.head[0] += .11 * settle(w, 15, 7) * sm(w / .05); } idleIn(o, r, i, t, sm(w / .5)); jump(o, r, sum([hop(w - .22, .46, .5), hop(w - .85, .38, .24, .12)]), .6); yaw = sin(i * 2.3) * .16 * sm(w / .6); }
       else if (g.sea && u >= 4) yaw = 0;
       o.yaw = yaw; place(S, set, i, o); }

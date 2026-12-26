@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
    Se decide aquí, antes de pintar nada: ?look=3d o ?look=pixel en el enlace manda, luego lo último elegido y, si no hay nada, 3D. */
 (() => {
   let v = '3d'; try { v = localStorage.getItem('ddd-look2') || v; } catch (e) {} const q = new URLSearchParams(location.search).get('look'); if (q === '3d' || q === 'pixel') v = q;
-  const W = window.DochWant = { v, V: '21', files: ['three.min', 'wood-kit', 'wood-people', 'wood-rig', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'skin', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
+  const W = window.DochWant = { v, V: '22', files: ['three.min', 'wood-kit', 'wood-people', 'wood-rig', 'wood-world', 'wood-stage', 'wood-berlin', 'wood-munich', 'wood-koeln', 'wood-hamburg', 'wood-cover', 'skin', 'wood'] }; if (v !== '3d') return; document.documentElement.className = 'wait';
   for (const f of W.files) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'js/' + f + '.js?v=' + W.V; document.head.append(l); } for (const f of ['caprasimo', 'barlow-condensed-600']) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = 'fonts/' + f + '.woff2'; document.head.append(l); }
 })();
 </script>
@@ -228,7 +228,7 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 @media(max-height:739px){.wood #cover h1::after{font-size:clamp(50px,16vw,64px);line-height:62px}.wood #csub{top:72px;font-size:18px}.wood #chead,.wood #cover .arr{top:104px}.wood #cname{font-size:31px}}
 @media(max-height:620px){.wood #cq{padding-top:4px}.wood #qo{height:88px}.wood #cview{min-height:230px}.wood #cgo button{height:52px}}
 @media(orientation:landscape) and (max-height:560px){.wood #qo{height:0}}
-#fcnt{display:none}.wl li{position:relative;padding-right:44px!important}.wl em{font-style:normal}.wl .owe{position:absolute;right:4px;top:9px;display:flex;gap:4px}.wl .owe i{width:3px;height:17px;background:currentColor;border-radius:2px;transform:rotate(6deg)}.wl .owe i:nth-child(2){transform:rotate(-4deg)}
+#fcnt,#eobj,#epk,#eprog{display:none}.wl li{position:relative;padding-right:44px!important}.wl em{font-style:normal}.wl .owe{position:absolute;right:4px;top:9px;display:flex;gap:4px}.wl .owe i{width:3px;height:17px;background:currentColor;border-radius:2px;transform:rotate(6deg)}.wl .owe i:nth-child(2){transform:rotate(-4deg)}
 #rev{z-index:6;display:flex;flex-direction:column;max-height:86%}#rev[hidden]{display:none}#rev h1{font-size:clamp(28px,8.6vw,38px)}#rvl{list-style:none;margin:0 0 16px;padding:0;text-align:left;overflow:auto;flex:0 1 auto;min-height:60px}#rvl li{padding:6px 0;border-bottom:2px solid rgba(255,240,204,.22)}#rvl small{display:block;font-size:15px;line-height:1.25}#rvl em{color:var(--gold)}#rvl b[class*=d] em{color:inherit}#rev p{font-size:15px}#rev button{flex:none}
 #cover #brev{position:absolute;z-index:4;left:4px;top:3px;width:60px;min-height:0;height:auto;margin:0;padding:8px 0 4px;border:0;background:none;box-shadow:none;color:#fff;font:400 20px/14px "Jersey 15",monospace;text-align:center;text-shadow:2px 0 #17131f,-2px 0 #17131f,0 2px #17131f,0 -2px #17131f}#cover #brev[hidden]{display:none}#brev b{display:block;width:38px;height:38px;margin:0 auto 9px;box-sizing:border-box;background:#fff6e0;border:3px solid #ffd24a;box-shadow:0 0 0 3px #17131f,0 6px 0 #a97a17;color:#17131f;font:400 25px/32px "Jersey 15",monospace;text-shadow:none}
 </style>
@@ -262,10 +262,11 @@ body{--dark:#234a25;--ink:#fff8e4;--gold:#ffd24a;--under:#a97a17;background:#234
 </section>
 <section id="rev" class="panel" role="dialog" aria-modal="true" aria-labelledby="rvt" hidden><h1 id="rvt"></h1><p id="rvp"></p><ul id="rvl" class="wl" tabindex="0"></ul><button id="rvx">Back</button></section>
 <section id="end" class="panel" hidden>
+  <canvas id="eobj" aria-hidden="true"></canvas><span id="epk"></span>
   <div id="etop"><img id="ep" alt=""><div><h1 id="et"></h1><span id="esub"></span></div></div>
   <div id="elev"><b id="elv"></b><span id="elb"></span></div><div id="etrack" aria-hidden="true"></div>
   <div id="ebody"><div id="emid" tabindex="-1"><p id="enear"></p><p id="egoal" hidden></p>
-  <div id="etiles"></div><p id="edays"></p><div id="eplaces" role="group"></div>
+  <div id="etiles"></div><div id="eprog" hidden><p><span></span><b></b><em></em></p><div aria-hidden="true"><i></i><i></i></div></div><p id="edays"></p><div id="eplaces" role="group"></div>
   <div id="elisth"><span></span><span id="elearn"></span></div><ul id="list" class="wl" tabindex="0"></ul></div>
   <div id="ebtn"><button id="again">Play again<small id="enext"></small></button><button id="swap">Menu</button></div></div>
 </section>
@@ -3125,10 +3126,13 @@ function finish(){
   $('elv').textContent='Level '+(forts+1);const lv1=first&&!old;$('elb').textContent=best&&!lv1?'New best!':lv1?'':`Best: level ${rec+1}`;$('elb').className=best&&!lv1?'new':'';
   const top=Math.max(forts,old)+2;$('etrack').replaceChildren(...Array.from({length:Math.min(14,top)},(_,i)=>{const e=document.createElement('i');e.className=(i<=forts?'on':'')+(i===old&&!lv1?' flag':'');return e}));
   const all=right+wrong,lab={friends:'most friends',row:'in a row',right:'right'+(all?' of '+all:'')};
-  $('etiles').replaceChildren(...mine.map(([k,v])=>{const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),i=document.createElement('i');d.className=isNew(k)?'new':'';b.textContent=short(v);s.textContent=lab[k];i.textContent=isNew(k)?'New best!':first?'':'best '+short(P0[k]);d.append(b,s,i);if(!REP.matches&&v>3){const t0=performance.now(),f=n=>{const q=Math.min(1,(n-t0)/650);b.textContent=short(Math.round(v*(1-(1-q)**3)));if(q<1&&S==='end')requestAnimationFrame(f)};requestAnimationFrame(f)}return d}));
+  // en 3D el máximo de amigos va en el objeto de la ciudad, y su hueco lo ocupa el nivel
+  if(DochLook.on){peak=Math.max(1,peak);DochSkin.seal(short(peak));$('epk').dataset.l='Most friends: '+short(peak)+(isNew('friends')?' \u00b7 new best!':'');$('epk').textContent='most friends'+(isNew('friends')?' \u00b7 new best!':'');lab.level='level';lab.right='right';lab.txt={right:right+'/'+all}}
+  const shown=DochLook.on?[['level',forts+1],...mine.slice(1)]:mine,newOf=k=>k==='level'?best&&!lv1:isNew(k),bestOf=k=>k==='level'?rec+1:P0[k];
+  $('etiles').replaceChildren(...shown.map(([k,v])=>{const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),i=document.createElement('i');d.className=newOf(k)?'new':'';b.textContent=lab.txt&&lab.txt[k]||short(v);s.textContent=lab[k];i.textContent=newOf(k)?'New best!':first?'':'best '+short(bestOf(k));d.append(b,s,i);if(!REP.matches&&v>3&&!(lab.txt&&lab.txt[k])){const t0=performance.now(),f=n=>{const q=Math.min(1,(n-t0)/650);b.textContent=short(Math.round(v*(1-(1-q)**3)));if(q<1&&S==='end')requestAnimationFrame(f)};requestAnimationFrame(f)}return d}));
   const seenN=T.tents.filter(q=>spots.has(q.name)).length;$('eplaces').setAttribute('aria-label',`Places seen: ${seenN} of ${T.tents.length}`);
   if(!DochLook.on)$('eplaces').replaceChildren(...T.tents.map((q,z)=>{const d=document.createElement('div');if(spots.has(q.name)){const m=document.createElement('img');m.src=snap(z);m.alt=q.name;d.append(m);d.className=went.includes(q.name+'*')?'new':went.includes(q.name)?'on':''}else{d.className='no';d.textContent='?'}return d}));
-  const L1=learned(known),kind_=T.trio||T.phrases?'sentence':'word';$('elearn').textContent=L1?(fresh?`+${fresh} learned, ${L1} in all`:`${L1} ${kind_}${L1===1?'':'s'} learned`):'';$('elisth').firstElementChild.textContent=un.length?'These will be back':all?'No mistakes. Ein Traum!':'';$('elisth').hidden=!all&&!L1;
+  const L1=learned(known),kind_=T.trio||T.phrases?'sentence':'word';$('elearn').textContent=L1?(fresh?`+${fresh} learned, ${L1} in all`:`${L1} ${kind_}${L1===1?'':'s'} learned`):'';$('elisth').firstElementChild.textContent=un.length?un.length+(un.length===1?' mistake':' mistakes')+' to review':all?'No mistakes. Ein Traum!':'';$('elisth').hidden=!all&&!L1;{const tot=new Set(LIST()).size,p=$('eprog'),[o,w]=p.querySelectorAll('i');p.hidden=!tot;const goal=[10,25,50,100,150,200,300,500,750,1000,1250,tot].find(x=>x>L1&&x<=tot)||tot,pc=n=>n>0?Math.max(2.5,n/goal*100)+'%':'0';p.querySelector('span').textContent=L1?`${L1} ${kind_}${L1===1?'':'s'} learned`:`Right twice and it\u2019s learned`;p.querySelector('b').textContent=fresh?'+'+fresh:'';p.querySelector('em').textContent=L1<goal?`next: ${goal}`:'that\u2019s all of them';o.style.width=pc(L1);w.style.width=pc(L1-fresh)}
   $('list').replaceChildren(...un.reverse().map(w=>wordRow(w,mem[w.w]||0)));$('list').hidden=!un.length;
   const g=nextGoal(P0);$('enext').textContent='Next: '+g.s;$('egoal').textContent=goalOk?goalie.s+': done!':'';$('egoal').hidden=!goalOk;put_(BK()+'-goal',{k:g.k,t:g.t,s:g.s});put_(BK(),P0);
   $('edays').textContent=dayText();$('edays').hidden=!$('edays').textContent;
